@@ -1,3 +1,6 @@
 {
-  "folders": [ { "path": "." } ]
+  "folders": [ { "path": "." } ],
+  "extensions": {
+    "recommendations": [ "platformio.platformio-ide" ]
+  }
 }

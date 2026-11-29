@@ -14,15 +14,15 @@
 
 // ---------- Biến toàn cục của cảm biến (đề: "lưu vào biến toàn cục") ----------
 typedef struct {
-  uint16_t   raw;        // ADC 12 bit (trung bình ADC_SAMPLES mẫu)
-  uint32_t   mv;         // điện áp AO (mV)
-  uint8_t    lightPct;   // 0..100 %, 100 = sáng nhất
+  float      lux;        // BH1750: độ rọi (lux)
+  bool       bhOk;       // BH1750 đang trả dữ liệu hợp lệ
   uint32_t   count;      // số lần đã đọc
   TickType_t tick;       // thời điểm đọc
 } LightData_t;
 
 extern LightData_t       g_light;        // Task 2 ghi, Task 6 + Task 7 đọc
 extern SemaphoreHandle_t g_lightMutex;   // mutex bảo vệ g_light
+extern SemaphoreHandle_t g_i2cMutex;     // mutex bảo vệ bus I2C (Wire): Task 2 (BH1750) + Task 6 (OLED)
 
 // ---------- LED2 / LED3 ----------
 extern volatile bool g_led2On;           // chỉ Task 3 ghi (bool = 1 byte, đọc/ghi nguyên tử)
@@ -72,7 +72,7 @@ typedef struct {
 
 // Phần tử của queue lệnh (copy theo giá trị vào queue)
 typedef struct {
-  char text[CMD_LEN];
+  char text[CMD_LENGTH];
 } CmdLine_t;
 extern volatile uint32_t g_logDropped;   // số log bị bỏ do không lấy được mutex Serial kịp
 
@@ -80,6 +80,8 @@ extern volatile uint32_t g_logDropped;   // số log bị bỏ do không lấy �
 void app_log(const char *fmt, ...);      // in 1 dòng log dưới g_serialMutex (chờ tối đa LOG_WAIT_MS)
 void serial_begin_rx();                  // gắn callback nhận lệnh UART -> g_cmdQueue
 void app_sync_start(EventBits_t myBit);  // điểm hẹn khởi động (xEventGroupSync)
+bool bh1750_begin(uint8_t *addrOut);     // dò 0x23/0x5C, bật chế độ đo liên tục (gọi khi đang giữ g_i2cMutex)
+bool bh1750_read(float *lux);            // đọc 2 byte -> lux (gọi khi đang giữ g_i2cMutex)
 
 void task1_led1(void *pv);
 void task2_sensor(void *pv);

@@ -46,9 +46,9 @@ def fig_hardware():
     for name, pin, y in [("BTN1 → GND", "GPIO4 (pull-up)", 2.2), ("BTN2 → GND", "GPIO13 (pull-up)", 1.3)]:
         box(ax, 0.2, y - 0.3, 2.3, 0.6, name, "#e9f7f1", AQUA, fs=9)
         arrow(ax, (2.5, y), (3.6, y), AQUA, pin)
-    box(ax, 7.5, 3.9, 2.3, 0.8, "Quang trở + 10 kΩ\n(chia áp)", "#f1eefc", VIOLET, fs=9)
+    box(ax, 7.5, 3.9, 2.3, 0.8, "BH1750\n(I2C 0x23, lux)", "#f1eefc", VIOLET, fs=9)
     arrow(ax, (7.5, 4.3), (6.4, 4.3), VIOLET)
-    ax.text(6.95, 3.95, "GPIO35 (ADC1)", ha="center", fontsize=8, color=INK2)
+    ax.text(6.95, 3.95, "SDA 32 / SCL 33", ha="center", fontsize=8, color=INK2)
     box(ax, 7.5, 1.6, 2.3, 1.0, "OLED SSD1306\n128×64, I2C 0x3C", "#f1eefc", VIOLET, fs=9)
     arrow(ax, (6.4, 2.25), (7.5, 2.25), VIOLET, "SDA GPIO32")
     arrow(ax, (6.4, 1.8), (7.5, 1.8), VIOLET, "SCL GPIO33")
@@ -74,11 +74,11 @@ def fig_software():
     task("t3", 0.4, 4.3, "T3 btn1 · prio 3\nquét 10 ms → đảo LED2", BLUE)
     task("t4", 0.4, 3.0, "T4 btn2 · prio 3\nquét 10 ms → give sem", BLUE)
     task("t5", 0.4, 1.7, "T5 led3 · prio 4\ntake sem → LED3 3 s", BLUE)
-    task("t2", 7.9, 5.6, "T2 sensor · prio 2\nADC 500 ms → g_light", ORANGE)
+    task("t2", 7.9, 5.6, "T2 sensor · prio 2\nBH1750 500 ms → g_light", ORANGE)
     task("t8", 7.9, 4.3, "T8 alarm · prio 3\nchờ notification", ORANGE)
     task("t6", 7.9, 3.0, "T6 oled · prio 1\nvẽ OLED 500 ms", ORANGE)
     task("t7", 7.9, 1.7, "T7 control · prio 2\nqueue set: lệnh + timer", ORANGE)
-    box(ax, 7.9, 0.45, 3.6, 0.85, "Timer daemon · 10 s\ngive g_statSem", "white", INK2, fs=8.5)
+    box(ax, 7.9, 0.45, 3.6, 0.85, "Timer daemon · 2 s\ngive g_statSem", "white", INK2, fs=8.5)
 
     # đối tượng kernel ở giữa
     def obj(x, y, text, c):

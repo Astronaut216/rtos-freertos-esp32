@@ -6,11 +6,13 @@
  *
  * Bảng tra yêu cầu đề -> code (minh chứng cho report):
  *   Task 1 LED1 nháy T=200ms ........................ task_io.cpp      task1_led1()
- *   Task 2 đọc cảm biến 500ms, lưu biến toàn cục .... task_sensor.cpp  task2_sensor()   -> g_light
+ *   Task 2 đọc BH1750 (lux) 500ms, lưu biến toàn cục  task_sensor.cpp  task2_sensor()   -> g_light
  *   Task 3 BTN1 đảo LED2 (vòng lặp quét) ............ task_io.cpp      task3_btn1()
  *   Task 4 BTN2 cấp binary semaphore ................ task_io.cpp      task4_btn2()     -> g_btn2Sem
  *   Task 5 chờ semaphore, LED3 sáng 3s rồi tắt ...... task_io.cpp      task5_led3()
  *   Task 6 OLED: LED2, ánh sáng, LED3 đếm ngược 500ms task_display.cpp task6_oled()
+ *   Task 7 điều khiển: lệnh Serial + thống kê 2s .... task_control.cpp task7_control()  <- g_ctrlSet
+ *   Task 8 báo tối theo lux (20/30 lx) .............. task_sensor.cpp  task8_alarm()    <- notify T2
  *
  * Kỹ thuật FreeRTOS mở rộng:
  *   [K1]  xTaskCreatePinnedToCore: priority, stack, core ........ main.cpp setup()
@@ -28,12 +30,15 @@
  *   [K12] Điều khiển task lúc chạy: suspend/resume/prio ......... task7 lệnh s/r/p
  *   [K13] Giám sát: stack high-water mark, heap, trạng thái task  task7 lệnh "stat"
  *   [K14] vTaskDelete(NULL): xoá loopTask của Arduino ........... loop()
+ *   [K15] Mutex bus I2C: BH1750 (Task 2) + OLED (Task 6) chung Wire  g_i2cMutex
  */
 #include "app.h"
+#include <Wire.h>
 
 // ================== Định nghĩa đối tượng dùng chung ==================
-LightData_t       g_light      = {0, 0, 0, 0, 0};
+LightData_t       g_light      = {};
 SemaphoreHandle_t g_lightMutex = nullptr;
+SemaphoreHandle_t g_i2cMutex   = nullptr;
 
 volatile bool g_led2On = false;
 Led3State_t   g_led3   = {false, 0, 0};
@@ -54,8 +59,8 @@ const char *const g_taskName[NUM_TASKS] = {
 };
 
 // Tham số cho các task (static: phải còn sống suốt đời task, KHÔNG dùng biến cục bộ của setup) [K2]
-static const ButtonCfg_t s_btn1Cfg = {PIN_BTN1, "BTN1"};
-static const ButtonCfg_t s_btn2Cfg = {PIN_BTN2, "BTN2"};
+static const ButtonCfg_t s_btn1Cfg = {BTN1, "BTN1"};
+static const ButtonCfg_t s_btn2Cfg = {BTN2, "BTN2"};
 
 // ================== Điểm hẹn khởi động [K9] ==================
 // Mỗi task bật bit của mình rồi chờ đủ 8 bit. Kết quả: mọi task chu kỳ bắt đầu cùng 1 tick,
@@ -81,26 +86,28 @@ void setup() {
                 configTICK_RATE_HZ, portNUM_PROCESSORS);
 
   // GPIO
-  pinMode(PIN_LED1, OUTPUT);
-  pinMode(PIN_LED2, OUTPUT);
-  pinMode(PIN_LED3, OUTPUT);
-  digitalWrite(PIN_LED1, LOW);
-  digitalWrite(PIN_LED2, LOW);
-  digitalWrite(PIN_LED3, LOW);
-  pinMode(PIN_BTN1, INPUT_PULLUP);
-  pinMode(PIN_BTN2, INPUT_PULLUP);
-  analogReadResolution(12);
-  analogSetPinAttenuation(PIN_LDR, ADC_11db);   // đo được 0..~3.1 V
+  pinMode(LED1, OUTPUT);
+  pinMode(LED2, OUTPUT);
+  pinMode(LED3, OUTPUT);
+  digitalWrite(LED1, LOW);
+  digitalWrite(LED2, LOW);
+  digitalWrite(LED3, LOW);
+  pinMode(BTN1, INPUT_PULLUP);
+  pinMode(BTN2, INPUT_PULLUP);
+  // Bus I2C khởi tạo 1 lần ở đây vì có 2 task dùng chung: Task 2 (BH1750) và Task 6 (OLED)
+  Wire.begin(I2C_SDA, I2C_SCL);
+  Wire.setClock(400000);
 
   // Tạo đối tượng kernel TRƯỚC khi tạo task dùng chúng
   g_btn2Sem    = xSemaphoreCreateBinary();                          // [K5] tạo ra ở trạng thái rỗng (0)
   g_lightMutex = xSemaphoreCreateMutex();                           // [K6] có priority inheritance
+  g_i2cMutex   = xSemaphoreCreateMutex();                           // [K15] bus I2C dùng chung
   g_serialMutex = xSemaphoreCreateRecursiveMutex();                // [K6b]
-  g_cmdQueue   = xQueueCreate(CMD_QUEUE_LEN, sizeof(CmdLine_t));    // [K8] copy theo giá trị
+  g_cmdQueue   = xQueueCreate(CMD_QUEUE_LENGTH, sizeof(CmdLine_t));    // [K8] copy theo giá trị
   g_statSem    = xSemaphoreCreateBinary();
   // Queue set phải đủ chỗ cho tổng số phần tử của các thành viên: 4 dòng lệnh + 1 token semaphore.
   // Thành viên phải đang RỖNG khi thêm vào set.
-  g_ctrlSet    = xQueueCreateSet(CMD_QUEUE_LEN + 1);
+  g_ctrlSet    = xQueueCreateSet(CMD_QUEUE_LENGTH + 1);
   if (g_ctrlSet) {
     xQueueAddToSet(g_cmdQueue, g_ctrlSet);
     xQueueAddToSet(g_statSem, g_ctrlSet);
@@ -108,7 +115,7 @@ void setup() {
   g_events     = xEventGroupCreate();                               // [K9]
   g_statTimer  = xTimerCreate("stat", pdMS_TO_TICKS(STAT_TIMER_MS), pdTRUE, nullptr, stat_timer_cb);  // [K11]
 
-  if (!g_btn2Sem || !g_lightMutex || !g_serialMutex || !g_cmdQueue || !g_statSem || !g_ctrlSet ||
+  if (!g_btn2Sem || !g_lightMutex || !g_i2cMutex || !g_serialMutex || !g_cmdQueue || !g_statSem || !g_ctrlSet ||
       !g_events || !g_statTimer) {
     Serial.println("[BOOT] LOI: khong du heap de tao doi tuong kernel");
     for (;;) delay(1000);
@@ -122,13 +129,13 @@ void setup() {
   // Tạo task [K1] + truyền tham số [K2]
   //           hàm            id   stack        tham số                                    priority          core
   create_task(task1_led1,    ID_T1, STK_SMALL,   (void *)(uintptr_t)LED1_PERIOD_MS,          PRIO_T1_LED1,    CORE_IO);
-  create_task(task2_sensor,  ID_T2, STK_SENSOR,  nullptr,                                    PRIO_T2_SENSOR,  CORE_BG);
+  create_task(task2_sensor,  ID_T2, STK_SENSOR,  nullptr,                                    PRIO_T2_SENSOR,  CORE_BACKGROUND);
   create_task(task3_btn1,    ID_T3, STK_SMALL,   (void *)&s_btn1Cfg,                         PRIO_T3_BTN1,    CORE_IO);
   create_task(task4_btn2,    ID_T4, STK_SMALL,   (void *)&s_btn2Cfg,                         PRIO_T4_BTN2,    CORE_IO);
   create_task(task5_led3,    ID_T5, STK_SMALL,   nullptr,                                    PRIO_T5_LED3,    CORE_IO);
-  create_task(task6_oled,    ID_T6, STK_OLED,    nullptr,                                    PRIO_T6_OLED,    CORE_BG);
-  create_task(task7_control, ID_T7, STK_CONTROL, nullptr,                                    PRIO_T7_CONTROL, CORE_BG);
-  create_task(task8_alarm,   ID_T8, STK_SMALL,   nullptr,                                    PRIO_T8_ALARM,   CORE_BG);
+  create_task(task6_oled,    ID_T6, STK_OLED,    nullptr,                                    PRIO_T6_OLED,    CORE_BACKGROUND);
+  create_task(task7_control, ID_T7, STK_CONTROL, nullptr,                                    PRIO_T7_CONTROL, CORE_BACKGROUND);
+  create_task(task8_alarm,   ID_T8, STK_SMALL,   nullptr,                                    PRIO_T8_ALARM,   CORE_BACKGROUND);
 
   xTimerStart(g_statTimer, 0);
 }

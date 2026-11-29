@@ -23,7 +23,7 @@ static portMUX_TYPE s_dropLock = portMUX_INITIALIZER_UNLOCKED;
 // Không gọi trong ISR / callback software timer.
 // =====================================================================
 void app_log(const char *fmt, ...) {
-  char text[LOG_TEXT_LEN];
+  char text[LOG_TEXT_LENGTH];
   TickType_t tick = xTaskGetTickCount();
   va_list ap;
   va_start(ap, fmt);
@@ -128,8 +128,8 @@ static void print_light() {
   }
   l = g_light;
   xSemaphoreGive(g_lightMutex);
-  app_log("g_light: raw=%u %lumV %u%% lan=%lu toi=%d", l.raw, (unsigned long)l.mv, l.lightPct,
-          (unsigned long)l.count, (int)g_dark);
+  if (l.bhOk) app_log("g_light: %.1f lx lan=%lu toi=%d", l.lux, (unsigned long)l.count, (int)g_dark);
+  else        app_log("g_light: BH1750 khong co du lieu, lan=%lu", (unsigned long)l.count);
 }
 
 static void handle_cmd(const char *line) {
@@ -183,14 +183,15 @@ void task7_control(void *pv) {
     } else if (who == (QueueSetMemberHandle_t)g_statSem) {
       xSemaphoreTake(g_statSem, 0);
       uint32_t upS = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS / 1000);
-      uint8_t lp = 0; uint32_t lmv = 0;
+      float lux = 0; bool bhOk = false;
       if (xSemaphoreTake(g_lightMutex, pdMS_TO_TICKS(20)) == pdTRUE) {   // [K6] doc ban sao nhat quan
-        lp = g_light.lightPct; lmv = g_light.mv; xSemaphoreGive(g_lightMutex);
+        lux = g_light.lux; bhOk = g_light.bhOk;
+        xSemaphoreGive(g_lightMutex);
       }
-      app_log("[STAT] up %lus anh sang %u%% (%lumV) heap %lu min %lu drop %lu", (unsigned long)upS,
-              (unsigned)lp, (unsigned long)lmv,
-              (unsigned long)esp_get_free_heap_size(),
-              (unsigned long)esp_get_minimum_free_heap_size(), (unsigned long)g_logDropped);
+      if (bhOk) app_log("[STAT] up %lus anh sang %.1f lx heap %lu drop %lu", (unsigned long)upS, lux,
+                        (unsigned long)esp_get_free_heap_size(), (unsigned long)g_logDropped);
+      else      app_log("[STAT] up %lus anh sang -- heap %lu drop %lu", (unsigned long)upS,
+                        (unsigned long)esp_get_free_heap_size(), (unsigned long)g_logDropped);
     }
   }
 }

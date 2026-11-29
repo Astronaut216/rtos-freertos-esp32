@@ -16,7 +16,7 @@ void task1_led1(void *pv) {
   TickType_t wake = xTaskGetTickCount();        // mốc thời gian tuyệt đối
   for (;;) {
     level = !level;
-    digitalWrite(PIN_LED1, level);
+    digitalWrite(LED1, level);
     // Ngủ tới (wake + half): thời gian chạy thân vòng lặp không làm chu kỳ dài thêm.
     // Nếu dùng vTaskDelay(half) thì chu kỳ thực = half + thời gian chạy -> trôi dần.
     vTaskDelayUntil(&wake, half);
@@ -57,7 +57,7 @@ void task3_btn1(void *pv) {
   for (;;) {
     if (debounce_pressed(&db)) {
       g_led2On = !g_led2On;
-      digitalWrite(PIN_LED2, g_led2On ? HIGH : LOW);
+      digitalWrite(LED2, g_led2On ? HIGH : LOW);
       app_log("%s nhan -> LED2 %s", cfg->name, g_led2On ? "ON" : "OFF");
     }
     // [K4] BẮT BUỘC: không có vTaskDelay thì task prio 3 này chạy liên tục,
@@ -105,12 +105,12 @@ void task5_led3(void *pv) {
     g_led3.offAt = offAt;
     g_led3.timesOn++;
     taskEXIT_CRITICAL(&g_led3Lock);
-    digitalWrite(PIN_LED3, HIGH);
+    digitalWrite(LED3, HIGH);
     app_log("T5 nhan sem -> LED3 ON 3s (lan %lu)", (unsigned long)g_led3.timesOn);
 
     vTaskDelay(pdMS_TO_TICKS(LED3_ON_MS));     // [K4]
 
-    digitalWrite(PIN_LED3, LOW);
+    digitalWrite(LED3, LOW);
     taskENTER_CRITICAL(&g_led3Lock);
     g_led3.on = false;
     taskEXIT_CRITICAL(&g_led3Lock);
