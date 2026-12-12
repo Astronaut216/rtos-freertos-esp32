@@ -37,40 +37,27 @@ Mọi task gọi `xEventGroupSync` ở đầu nên cùng xuất phát. Log: mỗ
 
 1. VS Code + PlatformIO, mở thư mục này, chọn env `esp32dev`. Build ✓ → Upload → → Serial Monitor 115200.
 2. Gõ lệnh trong Serial Monitor: `help`, `stat`, `light`, `give`, `s 1` / `r 1` (dừng / chạy lại LED1), `p 6 2` (đổi priority Task 6).
-3. Không có kit: F1 → *Wokwi: Start Simulator* (`diagram.json`). Wokwi không có BH1750 nên OLED hiện `Light: --`, phần còn lại chạy bình thường. QEMU (`env:qemu_esp32`) dùng lux giả `SIM_LUX`.
+3. Không có kit: F1 → *Wokwi: Start Simulator* (`diagram.json`). Wokwi không có BH1750 nên OLED hiện `Light: --`, phần còn lại chạy bình thường.
 
 Ghi chú:
 - Đường dẫn có dấu ("ĐỢT 2") làm ld trên Windows lỗi → `platformio.ini` build ra `C:\Users\<tên>\.pio_build\rtos_24119055`; `scripts/copy_fw.py` chép firmware về `.pio/wokwi/` cho Wokwi.
 - Windows cần driver CP210x (Silicon Labs) để hiện cổng COM.
 - Upload không vào: giữ BOOT, nhấn RST, thả BOOT rồi upload lại.
 
-## Chạy giả lập QEMU (đã dùng để kiểm thử)
+## Kiểm thử trên kit (29/11/2026, BH1750)
 
-Env `qemu_esp32` (QEMU không có ADC nên Task 2 dùng tín hiệu giả `SIM_NO_ADC`; không nạp bản này lên kit):
-
-```bash
-pio run -e qemu_esp32
-esptool.py --chip esp32 merge-bin -o flash.bin --fill-flash-size 4MB 0x1000 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin
-qemu-system-xtensa -machine esp32 -icount 3 -display none -serial stdio -drive file=flash.bin,if=mtd,format=raw
-```
-
-Kết quả: [`docs/qemu_log.txt`](docs/qemu_log.txt). LED3 sáng đúng 3000 ms; 3 lần `give` liên tiếp cho 2 lượt sáng (binary semaphore giữ tối đa 1 token); báo tối ở 22 %, hết tối ở 37 %; thống kê in đúng mỗi 10 s qua queue set; không log nào bị bỏ.
-
-## Kiểm thử trên kit (điền khi chạy)
+Nạp qua COM5 (CP2102), Serial Monitor 115200. Số trong `[...]` là thời điểm tick (ms). Chi tiết ở Bảng 7 của report.
 
 | # | Thao tác | Mong đợi | Kết quả |
 |---|---|---|---|
-| 1 | Cấp điện | LED1 nháy 5 lần/s, Serial có dòng `[T7] 8 task da qua diem hen` | |
-| 2 | Nhấn BTN1 | LED2 đảo, OLED đổi ON/OFF | |
-| 3 | Nhấn BTN2 | LED3 sáng 3 s, OLED đếm 3.0 → 0.0 → OFF | |
-| 4 | Nhấn BTN2 3 lần nhanh | LED3 sáng 2 lượt; log "da co token" | |
-| 5 | Che BH1750 | lux giảm; dưới 20 lx Task 8 báo tối, OLED hiện [TOI]; trên 30 lx hết tối | |
-| 6 | `s 1` rồi `r 1` | LED1 dừng rồi nháy lại | |
-| 7 | Gõ `stat` | bảng 8 task: trạng thái, prio, stack còn dư, lõi; heap, log bỏ = 0 | |
-| 8 | Khởi động | log có `T2 BH1750 OK tai 0x23` | |
+| 1 | Cấp điện, mở Serial Monitor | 8 task qua điểm hẹn; thấy OLED và BH1750; LED1 nháy 5 lần/s | Đạt: `[339] T6 OLED OK tai 0x3C`, `[340] T7 8 task da qua diem hen`, `[340] T2 BH1750 OK tai 0x23` |
+| 2 | Nhấn BTN1 | LED2 đảo mỗi lần nhấn, OLED đổi ON/OFF | Đạt: `[14009] BTN1 nhan -> LED2 ON` |
+| 3 | Nhấn BTN2 | LED3 sáng 3 s, OLED đếm ngược rồi OFF | Đạt: `[47669] T5 nhan sem -> LED3 ON 3s` in trước dòng BTN2 cùng tick (Task 5 prio 4 chiếm CPU ngay) |
+| 4 | Nhấn BTN2 khi LED3 đang sáng | lần nhấn được giữ (1 token), LED3 sáng lại ngay sau | Đạt (lần chạy 16/11/2026, code Task 4/5 không đổi) |
+| 5 | Che / mở BH1750 | dưới 20 lx Task 8 báo tối, OLED hiện [TOI]; từ 30 lx hết tối | Đạt: `[104339] T8 CANH BAO: TOI (7 lx)`, xuống 0,8 lx; lần chạy khác `[99839] T8 het toi, binh thuong (112 lx)` |
+| 6 | Gõ `s 1` rồi `r 1` | LED1 dừng rồi nháy lại, task khác vẫn chạy | Đạt: `[121609] Da suspend T1_led1`, `[132411] Da resume T1_led1` |
+| 7 | Gõ `stat` | bảng 8 task, stack còn dư, heap, log bỏ = 0 | Đạt: stack còn dư thấp nhất 1456 B, heap 237928 B (thấp nhất 228552 B), drop 0 |
 
-## Chạy thực nghiệm trên kit (16/11/2026)
-
-Nạp qua COM5 (CP2102), Serial Monitor 115200. Đạt: khởi động 8 task + điểm hẹn, OLED 0x3C, BTN1 đảo LED2, BTN2 → semaphore → LED3 sáng đúng 3000 ms (token được giữ), che quang trở → 0 % → Task 8 báo tối rồi hết tối, heap ổn định, drop 0. Ảnh terminal và ảnh trích video ở `docs/evidence/`. (Lần chạy này dùng quang trở GPIO35; bản hiện tại đã thay bằng BH1750.)
+Ảnh terminal và ảnh trích video ở `docs/evidence/`. `docs/qemu_log.txt` là log giả lập của bản quang trở cũ, chỉ còn dùng để vẽ hình dòng thời gian trong `docs/make_figures.py`.
 
 Video chạy thực nghiệm mạch thật: `demo/Demo_ThucNghiem_FreeRTOS_ESP32_BH1750.mp4` (ở thư mục gốc repo).

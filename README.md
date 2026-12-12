@@ -13,9 +13,9 @@
 ```
 RTOS_Project/
 ├── 01_Personal_FreeRTOS_ESP32/   PlatformIO: 8 task + 1 software timer, 16 kỹ thuật FreeRTOS
-│   ├── src/                      main.cpp, task_io.cpp, task_sensor.cpp, task_display.cpp, task_control.cpp
+│   ├── src/                      main.cpp, task_io.cpp, task_sensor.cpp, bh1750.cpp, task_display.cpp, task_control.cpp
 │   ├── include/                  config.h (chân, chu kỳ, priority, stack), app.h (đối tượng dùng chung)
-│   ├── docs/                     hình cho report, log chạy QEMU, script vẽ hình
+│   ├── docs/                     hình cho report, ảnh minh chứng (evidence/), script vẽ hình
 │   └── diagram.json, wokwi.toml  mô phỏng Wokwi
 ├── 02_Group_HW_AI_Accelerator/   (nhóm) literature → model Python QAT → golden C → spec → RTL → PetaLinux
 └── 03_Reports/
@@ -28,6 +28,5 @@ RTOS_Project/
 
 | Hạng mục | Trạng thái | Cách kiểm tra |
 |---|---|---|
-| Build ESP32 | OK, không cảnh báo (`-Wall`). RAM 6,9 %, Flash 29,1 % | `pio run -e esp32dev` |
-| Chạy giả lập QEMU (ESP32) | OK: 8 task qua điểm hẹn, LED3 sáng đúng 3000 ms, semaphore gộp lần nhấn, báo tối 25/35 %, queue set (lệnh + timer), suspend/resume/prio, log bỏ = 0 | `docs/qemu_log.txt` |
-| Chạy trên kit thật (29/11/2026, BH1750) | 7/7 kịch bản đạt: 8 task, OLED, BH1750, BTN1/LED2, BTN2/LED3 3 s, báo tối 20/30 lx, `s 1`/`r 1`, `stat`, drop 0 | Bảng 8 report, `docs/evidence/`, `demo/Demo_ThucNghiem_FreeRTOS_ESP32_BH1750.mp4` |
+| Build ESP32 | OK, không cảnh báo (`-Wall`). RAM 6,8 %, Flash 28,5 % | `pio run -e esp32dev` |
+| Chạy trên kit thật (29/11/2026, BH1750) | 7/7 kịch bản đạt: 8 task, OLED, BH1750, BTN1/LED2, BTN2/LED3 3 s, báo tối 20/30 lx, `s 1`/`r 1`, `stat`, drop 0 | Bảng 7 report, `docs/evidence/`, `demo/Demo_ThucNghiem_FreeRTOS_ESP32_BH1750.mp4` |

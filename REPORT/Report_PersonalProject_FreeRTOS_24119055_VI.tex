@@ -1,0 +1,802 @@
+\documentclass[a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont[Scale=0.80]{DejaVu Sans Mono}
+
+% Symmetric margins: left = right = 2.5 cm -> perfectly centered on A4 (21.0 x 29.7 cm)
+\usepackage[
+  a4paper,
+  left=2.5cm,
+  right=2.5cm,
+  top=2.5cm,
+  bottom=2.5cm,
+  headheight=16pt,
+  headsep=12pt,
+  footskip=1.1cm
+]{geometry}
+
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\definecolor{titleblue}{RGB}{46,76,126}
+
+% Exact 13pt body font size and proportional scale
+\makeatletter
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{13pt}{20.2pt}%
+  \abovedisplayskip 10pt \@plus2pt \@minus5pt
+  \abovedisplayshortskip \z@ \@plus3pt
+  \belowdisplayshortskip 6pt \@plus3pt \@minus3pt
+  \belowdisplayskip \abovedisplayskip
+  \let\@listi\@listI}
+\normalsize
+\renewcommand\small{%
+  \@setfontsize\small{11.5pt}{15.5pt}%
+  \abovedisplayskip 8pt \@plus2pt \@minus4pt
+  \belowdisplayskip \abovedisplayskip}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{10.5pt}{14pt}}
+\renewcommand\large{\@setfontsize\large{14pt}{18.5pt}}
+\renewcommand\Large{\@setfontsize\Large{15pt}{19.5pt}}
+\renewcommand\LARGE{\@setfontsize\LARGE{16pt}{21pt}}
+\renewcommand\huge{\@setfontsize\huge{18pt}{23pt}}
+\makeatother
+
+% Paragraph and line-breaking tuning
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\emergencystretch=4em
+\Urlmuskip=0mu
+\widowpenalty=10000
+\clubpenalty=10000
+
+% Lists
+\setlist[itemize]{topsep=3pt,itemsep=4pt,parsep=0pt,leftmargin=1.6em}
+
+% Vietnamese captions
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\captionsetup[figure]{font={small,it},labelsep=period,justification=centering,skip=6pt}
+\captionsetup[table]{font={small,it},labelsep=period,justification=centering,skip=6pt}
+
+\newcommand{\inlinefigure}[3]{%
+  \par\medskip\noindent
+  \begin{minipage}{\textwidth}
+    \centering
+    \includegraphics[width=#1\textwidth]{#2}
+    \captionof{figure}{#3}
+  \end{minipage}\par\medskip
+}
+
+% Tables
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{5.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Running headers and footers
+\fancypagestyle{frontmatter}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\small \thepage}%
+}
+\fancypagestyle{mainmatter}{%
+  \fancyhf{}%
+  \fancyhead[R]{\small\itshape Project cá nhân -- FreeRTOS trên ESP32}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \fancyfoot[C]{\small \thepage}%
+}
+
+% Table of contents, List of Figures, List of Tables formatting
+\renewcommand{\cftdot}{.}
+\renewcommand{\cftdotsep}{1.8}
+
+\newcommand{\frontheading}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{part}{#1}%
+  \begin{center}
+    {\LARGE\bfseries #1\par}
+  \end{center}
+  \vspace{8pt}%
+}
+
+\newcommand{\mainpartheading}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{part}{#1}%
+  \begin{center}
+    {\LARGE\bfseries #1\par}
+  \end{center}
+  \vspace{6pt}%
+}
+
+\newcommand{\introsec}[2]{%
+  \vspace{8pt}%
+  \phantomsection
+  \addcontentsline{toc}{section}{#1.\ #2}%
+  {\large\bfseries #1.\ #2\par}\nopagebreak[4]%
+  \vspace{2pt}\nopagebreak[4]%
+}
+
+\newcommand{\chapterheading}[2]{%
+  \vspace{10pt}%
+  \phantomsection
+  \addcontentsline{toc}{section}{CHƯƠNG #1: #2}%
+  {\Large\bfseries CHƯƠNG #1: #2\par}\nopagebreak[4]%
+  \vspace{4pt}\nopagebreak[4]%
+}
+
+\newcommand{\chapsec}[2]{%
+  \vspace{8pt}%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{#1.\ #2}%
+  {\large\bfseries #1.\ #2\par}\nopagebreak[4]%
+  \vspace{2pt}\nopagebreak[4]%
+}
+
+\renewcommand{\cftpartfont}{\normalsize\bfseries}
+\renewcommand{\cftpartpagefont}{\normalsize\bfseries}
+\renewcommand{\cftpartleader}{\bfseries\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforepartskip}{5pt}
+
+\renewcommand{\cftsecfont}{\normalsize}
+\renewcommand{\cftsecpagefont}{\normalsize}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftsecindent}{1.5em}
+\setlength{\cftbeforesecskip}{3pt}
+
+\renewcommand{\cftsubsecfont}{\normalsize}
+\renewcommand{\cftsubsecpagefont}{\normalsize}
+\renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftsubsecindent}{3.0em}
+\setlength{\cftbeforesubsecskip}{2pt}
+
+\renewcommand{\cftfigpresnum}{Hình~}
+\renewcommand{\cftfigaftersnum}{.}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cftfignumwidth}{4.5em}
+\setlength{\cftbeforefigskip}{4pt}
+
+\renewcommand{\cfttabpresnum}{Bảng~}
+\renewcommand{\cfttabaftersnum}{.}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cfttabnumwidth}{4.5em}
+\setlength{\cftbeforetabskip}{4pt}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% =============================================================================
+% COVER PAGE (perfectly centered on A4)
+% =============================================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \node at (current page.center) {%
+      \includegraphics[width=17.0cm,height=25.6cm]{assets_vi/img_5.png}%
+    };
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{1.0cm}
+
+  {\fontsize{11pt}{15.5pt}\selectfont\bfseries
+    HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY AND ENGINEERING\par
+    FACULTY OF ADVANCED EDUCATION\par}
+
+  \vspace{0.4cm}
+  \begin{tikzpicture}
+    \draw[line width=0.7pt] (0,0.09) -- (5.8,0.09);
+    \draw[line width=0.4pt] (0,0)    -- (5.8,0);
+  \end{tikzpicture}\par
+
+  \vspace{0.75cm}
+  \includegraphics[width=3.8cm]{assets_vi/img_8.png}\par
+
+  \vspace{0.75cm}
+  {\huge\bfseries BÁO CÁO MÔN HỌC\par}
+  \vspace{0.2cm}
+  {\normalsize Môn học: Hệ điều hành thời gian thực (Real Time Operating System)\par}
+  {\normalsize\itshape Học kỳ I, năm học 2026--2027\par}
+
+  \vspace{0.8cm}
+  {\Large\bfseries PROJECT CÁ NHÂN\par}
+  \vspace{0.25cm}
+  {\color{titleblue}\fontsize{17.5pt}{23pt}\selectfont\bfseries
+    FREERTOS TRÊN ESP32: CÁC TASK CHẠY\par
+    ĐỒNG THỜI ĐIỀU KHIỂN LED, NÚT NHẤN,\par
+    CẢM BIẾN ÁNH SÁNG VÀ MÀN HÌNH OLED\par}
+
+  \vspace{1.15cm}
+  \begin{tabular}{@{}L{3.7cm}L{6.3cm}r@{}}
+    \textbf{GV hướng dẫn:} & Huỳnh Hoàng Hà  & \\[6pt]
+    \textbf{Mã môn học:}   & 261RTOS345264E  & \\[12pt]
+    \textbf{Sinh viên:}    & Đặng Đình Mạnh  & 24119055 \\
+  \end{tabular}
+
+  \vfill
+  {\normalsize\itshape TP. Hồ Chí Minh, ngày 1 tháng 12 năm 2026\par}
+  \vspace*{0.75cm}
+\end{titlepage}
+
+% =============================================================================
+% FRONT MATTER
+% =============================================================================
+\pagestyle{frontmatter}
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\frontheading{THÔNG TIN SINH VIÊN}
+
+\begin{center}
+  {\bfseries HỌC KỲ I, NĂM HỌC: 2026--2027\par}
+  \vspace{2pt}
+  {\bfseries PROJECT CÁ NHÂN\par}
+\end{center}
+
+\vspace{6pt}
+\underline{Đề tài:} FreeRTOS trên ESP32: các task chạy đồng thời điều khiển LED, nút nhấn, cảm biến ánh sáng và màn hình OLED.
+
+\vspace{10pt}
+\begin{center}
+  {\small
+  \begin{tabular}{|C{1.1cm}|C{3.6cm}|C{2.4cm}|C{3.6cm}|C{2.8cm}|}
+    \hline
+    \textbf{STT} & \textbf{HỌ VÀ TÊN} & \textbf{MSSV} & \textbf{MỨC ĐỘ HOÀN THÀNH (\%)} & \textbf{CHỮ KÝ} \\
+    \hline
+    1 & Đặng Đình Mạnh & 24119055 & 100 & \\[6pt]
+    \hline
+  \end{tabular}}
+\end{center}
+
+\vspace{10pt}
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{6pt}
+Nhận xét của giảng viên:
+
+\vspace{8pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+
+\vspace{14pt}
+\hfill
+\begin{minipage}{8.6cm}
+  \centering
+  \textit{TP. Hồ Chí Minh, ngày 1 tháng 12 năm 2026}\par
+  \vspace{2pt}
+  \textit{Giảng viên}\par
+  \vspace{2.2cm}
+  \dotfill
+\end{minipage}
+
+% --- TÓM TẮT ---
+\frontheading{TÓM TẮT}
+
+Project áp dụng FreeRTOS trên kit ESP32 DevKit (ESP32-WROOM-32, hai lõi Xtensa LX6) để chạy tám task đồng thời điều khiển ba LED, hai nút nhấn, cảm biến ánh sáng số BH1750 và màn hình OLED SSD1306. LED1 nháy với chu kỳ đúng 200 ms nhờ \code{vTaskDelayUntil}. Task 2 đọc mức sáng theo lux mỗi 500 ms vào một struct toàn cục được bảo vệ bằng mutex, và một mutex thứ hai bảo vệ bus I2C dùng chung giữa cảm biến và màn hình. Nút 1 đảo LED2 qua vòng lặp quét có chống dội; nút 2 give một binary semaphore để Task 5 bật LED3 trong 3 s; OLED hiện trạng thái LED2, mức sáng và thời gian đếm ngược của LED3 mỗi 500 ms.
+
+Hai task bổ sung áp dụng thêm các tính năng của nhân: Task 7 chờ trên một queue set gộp queue lệnh nhận từ UART và semaphore từ một software timer, cho phép người dùng tạm dừng, chạy lại, đổi mức ưu tiên của task và xem thống kê stack, heap; Task 8 báo tối có trễ (20/30 lx) qua task notification. Critical section hai lõi, recursive mutex cho việc in log và điểm hẹn khởi động bằng event group hoàn thiện thiết kế. Trên mạch thật cả bảy kịch bản kiểm thử đều đạt: LED3 sáng đúng 3 s, báo tối kích hoạt ở 7 lx và hết ở 112 lx, task nào cũng còn dư ít nhất 1,4 KB stack, heap giữ nguyên 237.928 B và không dòng log nào bị bỏ.
+
+% --- MỤC LỤC ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{MỤC LỤC}
+\begin{center}
+  {\LARGE\bfseries MỤC LỤC\par}
+\end{center}
+\vspace{6pt}
+\makeatletter
+\@starttoc{toc}
+\makeatother
+
+% --- DANH MỤC HÌNH ẢNH ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{DANH MỤC HÌNH ẢNH}
+\begin{center}
+  {\LARGE\bfseries DANH MỤC HÌNH ẢNH\par}
+\end{center}
+\vspace{6pt}
+\makeatletter
+\@starttoc{lof}
+\makeatother
+
+% --- DANH MỤC BẢNG BIỂU ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{DANH MỤC BẢNG BIỂU}
+\begin{center}
+  {\LARGE\bfseries DANH MỤC BẢNG BIỂU\par}
+\end{center}
+\vspace{6pt}
+\makeatletter
+\@starttoc{lot}
+\makeatother
+
+% --- DANH MỤC TỪ VIẾT TẮT ---
+\frontheading{DANH MỤC TỪ VIẾT TẮT}
+
+\begin{center}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{2.8cm}|Y|}
+    \hline
+    \textbf{Viết tắt} & \multicolumn{1}{c|}{\textbf{Ý nghĩa}} \\
+    \hline
+    ADC  & Analog-to-Digital Converter --- bộ chuyển đổi tương tự sang số \\
+    \hline
+    API  & Application Programming Interface --- giao diện lập trình ứng dụng \\
+    \hline
+    FIFO & First In, First Out --- vào trước ra trước \\
+    \hline
+    GPIO & General-Purpose Input/Output --- chân vào/ra đa dụng \\
+    \hline
+    I2C  & Inter-Integrated Circuit --- bus nối tiếp hai dây \\
+    \hline
+    IDF  & IoT Development Framework (ESP-IDF, bộ SDK của Espressif) \\
+    \hline
+    ISR  & Interrupt Service Routine --- hàm phục vụ ngắt \\
+    \hline
+    LED  & Light-Emitting Diode --- đèn LED \\
+    \hline
+    OLED & Organic Light-Emitting Diode --- màn hình OLED \\
+    \hline
+    RAM  & Random-Access Memory --- bộ nhớ truy cập ngẫu nhiên \\
+    \hline
+    RTOS & Real-Time Operating System --- hệ điều hành thời gian thực \\
+    \hline
+    SMP  & Symmetric Multiprocessing --- một bộ lập lịch cho cả hai lõi \\
+    \hline
+    UART & Universal Asynchronous Receiver-Transmitter --- cổng nối tiếp \\
+    \hline
+    USB  & Universal Serial Bus \\
+    \hline
+  \end{tabularx}}
+\end{center}
+
+% =============================================================================
+% MAIN MATTER
+% =============================================================================
+\clearpage
+\pagestyle{mainmatter}
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\phantomsection
+\addcontentsline{toc}{part}{MỞ ĐẦU}
+\begin{center}
+  {\LARGE\bfseries MỞ ĐẦU\par}
+\end{center}
+\vspace{4pt}
+
+\introsec{1}{Tổng quan đề tài}
+
+Project dùng FreeRTOS (có sẵn trong ESP-IDF, dùng qua Arduino framework) trên kit ESP32 DevKit (module ESP32-WROOM-32, cầu USB-UART CP2102). Tám task chạy đồng thời để điều khiển ba LED, hai nút nhấn, cảm biến ánh sáng số BH1750 và màn hình OLED SSD1306. Sáu task theo yêu cầu và hai task bổ sung (task điều khiển qua Serial và task báo tối) đều đã hoàn thành và được kiểm chứng trên mạch thật.
+
+Báo cáo chỉ trình bày lý thuyết, thiết kế, phân tích và kết quả thực nghiệm. Toàn bộ mã nguồn ở GitHub: \url{https://github.com/Astronaut216/rtos-freertos-esp32} (thư mục \path{01_Personal_FreeRTOS_ESP32/}); mỗi mục ghi rõ file chứa kỹ thuật đang phân tích. Video thực nghiệm là \path{demo/Demo_ThucNghiem_FreeRTOS_ESP32_BH1750.mp4} trong cùng repository.
+
+Môi trường phát triển: VS Code và PlatformIO, platform pioarduino 55.03.30 (Arduino-ESP32 3.3.0, ESP-IDF 5.5, FreeRTOS V10.5.1 SMP hai lõi, tick 1000 Hz).
+
+\introsec{2}{Yêu cầu và mục tiêu}
+
+Đề bài yêu cầu sáu task; Task 7 và Task 8 được thêm để áp dụng thêm các kỹ thuật FreeRTOS. Bảng 1 liệt kê từng yêu cầu và cách đáp ứng.
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Yêu cầu và cách thực hiện}
+  {\small
+  \begin{tabularx}{\textwidth}{|C{0.9cm}|Y|L{3.0cm}|L{3.9cm}|C{1.6cm}|}
+    \hline
+    \textbf{Task} & \textbf{Yêu cầu} & \textbf{Hàm} & \textbf{Kỹ thuật chính} & \textbf{Trạng thái} \\
+    \hline
+    1 & LED1 nhấp nháy chu kỳ T = 200 ms & \code{task1\_led1()} & \code{vTaskDelayUntil}, \code{pvParameters} & Xong \\
+    \hline
+    2 & Đọc cảm biến ánh sáng mỗi 500 ms, lưu vào biến toàn cục & \code{task2\_sensor()} & mutex, mutex I2C & Xong \\
+    \hline
+    3 & Nút 1 đảo trạng thái LED2 (vòng lặp quét) & \code{task3\_btn1()} & chống dội, \code{vTaskDelay} & Xong \\
+    \hline
+    4 & Nhấn nút 2 cấp binary semaphore & \code{task4\_btn2()} & \code{xSemaphoreGive} & Xong \\
+    \hline
+    5 & Chờ semaphore, LED3 sáng 3 s rồi tắt & \code{task5\_led3()} & \code{xSemaphoreTake}, critical section & Xong \\
+    \hline
+    6 & OLED: trạng thái LED2, giá trị ánh sáng, đếm ngược LED3, mỗi 500 ms & \code{task6\_oled()} & mutex, event group & Xong \\
+    \hline
+    7 & Điều khiển và giám sát hệ thống bằng lệnh Serial & \code{task7\_control()} & queue, queue set, software timer & Xong \\
+    \hline
+    8 & Báo tối khi ánh sáng dưới ngưỡng & \code{task8\_alarm()} & task notification & Xong \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+\introsec{3}{Phạm vi}
+
+Project gồm một kit ESP32 DevKit với các ngoại vi tại chỗ: ba LED, hai nút nhấn, cảm biến ánh sáng BH1750 và OLED trên cùng một bus I2C, và đường Serial qua USB tới máy tính. Phần kết nối mạng (WiFi, cloud) nằm ngoài phạm vi. Mọi kết quả đều lấy từ mạch thật; phiên bản FreeRTOS là bản đi kèm ESP-IDF 5.5.
+
+\introsec{4}{Bố cục báo cáo}
+
+Chương 1 tóm tắt lý thuyết FreeRTOS dùng trong project. Chương 2 trình bày thiết kế phần cứng và phần mềm. Chương 3 phân tích cách hiện thực từng task và kỹ thuật, mỗi mục kèm minh chứng từ kit thật. Chương 4 trình bày kết quả biên dịch, bảy kịch bản kiểm thử và mức sử dụng tài nguyên. Phần kết luận tổng kết kết quả và bài học rút ra.
+
+% =============================================================================
+% NỘI DUNG
+% =============================================================================
+\mainpartheading{NỘI DUNG}
+
+% --- CHƯƠNG 1 ---
+\chapterheading{1}{CƠ SỞ LÝ THUYẾT FREERTOS}
+
+\chapsec{1.1}{Kiến trúc}
+
+FreeRTOS là nhân thời gian thực mã nguồn mở (giấy phép MIT) viết bằng C, gồm hai phần:
+\begin{itemize}
+  \item Phần lõi không phụ thuộc phần cứng: \code{tasks.c} (bộ lập lịch, danh sách task), \code{queue.c} (queue; semaphore và mutex được xây trên queue), \code{timers.c}, \code{event\_groups.c} và \code{stream\_buffer.c}.
+  \item Lớp port: chuyển ngữ cảnh, ngắt tick và critical section cho từng CPU. Trên ESP32 là port Xtensa SMP của Espressif: một bộ lập lịch phục vụ cả hai lõi, và có thể gắn task vào một lõi.
+\end{itemize}
+
+Nhân được cấu hình qua \code{FreeRTOSConfig.h} do ESP-IDF sinh ra từ menuconfig: tần số tick, số mức ưu tiên (25 trên ESP32), kích thước stack của task hệ thống và các tùy chọn tính năng. Ứng dụng không còn là một vòng \code{while(1)} lớn: mỗi chức năng là một task độc lập có stack riêng, và nhân quyết định task nào chạy ở mỗi thời điểm.
+
+\chapsec{1.2}{Đặc điểm}
+
+\begin{itemize}
+  \item \textbf{Lập lịch ưu tiên có chiếm quyền (preemptive):} task Ready có ưu tiên cao nhất luôn được chạy, và task ưu tiên cao hơn vừa Ready sẽ chiếm CPU ngay.
+  \item \textbf{Chia thời gian xoay vòng (round-robin)} theo từng tick giữa các task Ready cùng mức ưu tiên.
+  \item \textbf{Tất định:} thời gian chuyển ngữ cảnh và gọi API có giới hạn trên, nên dự đoán được thời gian đáp ứng xấu nhất, đây là điều làm nhân có tính thời gian thực.
+  \item \textbf{Nhỏ gọn:} vài KB flash; mọi đối tượng có thể cấp phát động hoặc tĩnh.
+  \item \textbf{Thời gian tính bằng tick:} mọi lời chờ đều tính bằng tick; \code{pdMS\_TO\_TICKS()} đổi ms sang tick. Trong project này 1 tick = 1 ms.
+\end{itemize}
+
+\chapsec{1.3}{Trạng thái task và bộ lập lịch}
+
+Task luôn ở một trong bốn trạng thái (Hình 1). Điểm quan trọng: task Blocked (đang chờ thời gian hoặc sự kiện) không dùng CPU. Task thiết kế tốt vì vậy dành phần lớn thời gian ở Blocked và chỉ thức dậy khi có việc. Nếu một task ưu tiên cao lặp mà không bao giờ block, mọi task ưu tiên thấp hơn trên cùng lõi sẽ bị đói CPU.
+
+\inlinefigure{0.68}{assets_vi/img_108.png}{Chuyển trạng thái task trong FreeRTOS}
+
+Ngắt tick 1 kHz đánh thức bộ lập lịch: tăng bộ đếm tick, chuyển các task hết thời gian chờ từ Blocked sang Ready, rồi chọn task Ready có ưu tiên cao nhất. Khi không có task nào Ready, task idle (ưu tiên 0) chạy; trên ESP32 nó còn nuôi watchdog và giải phóng bộ nhớ của task đã xóa.
+
+\clearpage
+\chapsec{1.4}{Các thành phần}
+
+\par\smallskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Các đối tượng FreeRTOS và nơi dùng trong project}
+  {\small\renewcommand{\arraystretch}{1.05}
+  \begin{tabularx}{\textwidth}{|L{3.0cm}|Y|L{5.0cm}|}
+    \hline
+    \textbf{Thành phần} & \textbf{Là gì / khi nào dùng} & \textbf{Trong project} \\
+    \hline
+    Task & Hàm \code{void f(void*)} chạy vòng lặp vô hạn, có stack và mức ưu tiên riêng & Task 1--8 (Bảng 4) \\
+    \hline
+    Binary semaphore & Cờ 0/1 để báo sự kiện; task nào cũng give được & \code{g\_btn2Sem}: Task 4 $\rightarrow$ Task 5 \\
+    \hline
+    Mutex & Semaphore để loại trừ tương hỗ, có kế thừa ưu tiên; chỉ task đang giữ mới được trả & \code{g\_lightMutex} bảo vệ \code{g\_light}; \code{g\_i2cMutex} bảo vệ bus I2C \\
+    \hline
+    Recursive mutex & Mutex mà task đang giữ có thể lấy lại & \code{g\_serialMutex} bảo vệ việc in log Serial \\
+    \hline
+    Event group & Tập bit cờ; \code{xEventGroupSync} là điểm hẹn & điểm hẹn khởi động, cờ đã có dữ liệu cảm biến \\
+    \hline
+    Critical section & Tắt ngắt và dùng spinlock (hai lõi), cho đoạn code rất ngắn & \code{g\_led3Lock} \\
+    \hline
+    Queue & FIFO sao chép dữ liệu theo giá trị, có chờ khi rỗng hoặc đầy & \code{g\_cmdQueue}: dòng lệnh cho Task 7 \\
+    \hline
+    Queue set & Gom nhiều queue/semaphore để một task chờ tất cả & \code{g\_ctrlSet}: lệnh + timer \\
+    \hline
+    Task notification & Giá trị 32 bit gửi thẳng tới một task, nhẹ hơn queue & Task 2 $\rightarrow$ Task 8 \\
+    \hline
+    Software timer & Hàm callback do task timer daemon chạy, một lần hoặc định kỳ & \code{g\_statTimer}, mỗi 2 s \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\smallskip
+
+\chapsec{1.5}{Chiến lược thiết kế áp dụng}
+
+\begin{itemize}[itemsep=1pt,parsep=0pt,topsep=2pt]
+  \item \textbf{Ưu tiên theo hạn chót:} việc cần phản ứng nhanh (LED3 đáp lại semaphore, nút nhấn, báo tối) có ưu tiên cao; việc chậm, không gấp (vẽ OLED) có ưu tiên thấp nhất.
+  \item \textbf{Chia lõi:} lõi 1 lo I/O (LED, nút), lõi 0 lo việc nền (cảm biến, OLED, điều khiển). Vẽ OLED mất khoảng 25 ms và không làm lệch nhịp LED.
+  \item \textbf{Mỗi tài nguyên dùng chung một cơ chế bảo vệ:} bus I2C dùng chung giữa Task 2 (BH1750) và Task 6 (OLED) nên có mutex riêng; Serial dùng chung cho mọi task nên có recursive mutex.
+  \item \textbf{Khóa ngắn:} chép dữ liệu trong khóa rồi nhả khóa ngay; xử lý chậm làm bên ngoài.
+  \item \textbf{Chờ mutex có giới hạn:} các task chu kỳ lấy mutex đều có timeout, hết giờ thì bỏ qua chu kỳ đó; chỉ Task 7 chờ không giới hạn khi in bảng \code{stat}.
+\end{itemize}
+
+% --- CHƯƠNG 2 ---
+\clearpage
+\chapterheading{2}{THIẾT KẾ HỆ THỐNG}
+
+\chapsec{2.1}{Phần cứng}
+
+\inlinefigure{0.88}{assets_vi/img_118.png}{Sơ đồ kết nối phần cứng}
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Bảng chân (khai báo trong \code{include/config.h})}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{4.2cm}|L{2.7cm}|Y|}
+    \hline
+    \textbf{Linh kiện} & \textbf{Chân ESP32} & \textbf{Ghi chú} \\
+    \hline
+    LED1, LED2, LED3 (+220 $\Omega$) & GPIO19, 18, 23 & mức cao = sáng \\
+    \hline
+    BTN1, BTN2 (nối GND) & GPIO4, 13 & \code{INPUT\_PULLUP}: nhả = 1, nhấn = 0 \\
+    \hline
+    Cảm biến ánh sáng BH1750 & SDA 32, SCL 33 & địa chỉ I2C 0x23 (ADDR nối GND), dự phòng 0x5C; nguồn 3V3 \\
+    \hline
+    OLED SSD1306 128$\times$64 & SDA 32, SCL 33 & cùng bus I2C 400 kHz, địa chỉ 0x3C \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+Các chân tránh chân strapping của ESP32 (0, 2, 5, 12, 15) và chân flash (6--11). BH1750 và OLED dùng chung một bus I2C với hai địa chỉ khác nhau (0x23 và 0x3C), nên cảm biến không cần thêm GPIO. BH1750 thay cho quang trở của bản thử nghiệm trước: nó trả về trực tiếp độ rọi đã hiệu chuẩn theo lux (độ phân giải 1 lx), thay cho phần trăm ADC không hiệu chuẩn và bị bão hòa khi phòng sáng. Kit và breadboard dùng chung với nhóm, đã được giảng viên cho phép; chương trình do em tự viết. Hình 3 là mạch thật.
+
+\inlinefigure{0.56}{assets_vi/img_126.jpg}{Mạch thật trên breadboard: ESP32 DevKit, ba LED, hai nút, BH1750 và OLED}
+
+\chapsec{2.2}{Phần mềm}
+
+\inlinefigure{0.92}{assets_vi/img_128.png}{Kiến trúc phần mềm: tám task trên hai lõi và các đối tượng kernel giữa chúng}
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Các task}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{2.2cm}|C{0.9cm}|C{1.0cm}|C{1.8cm}|L{3.5cm}|Y|}
+    \hline
+    \textbf{Task} & \textbf{Lõi} & \textbf{Prio} & \textbf{Stack (B)} & \textbf{Chu kỳ / sự kiện} & \textbf{Lý do chọn mức ưu tiên} \\
+    \hline
+    T1 led1    & 1 & 2 & 3072 & 100 ms (T = 200 ms) & nhịp đều, việc rất ngắn \\
+    \hline
+    T2 sensor  & 0 & 2 & 3072 & 500 ms              & định kỳ, không gấp \\
+    \hline
+    T3 btn1    & 1 & 3 & 3072 & quét 10 ms          & nút phải phản hồi nhanh \\
+    \hline
+    T4 btn2    & 1 & 3 & 3072 & quét 10 ms          & như T3 \\
+    \hline
+    T5 led3    & 1 & 4 & 3072 & chờ semaphore       & cao nhất: LED3 sáng ngay \\
+    \hline
+    T6 oled    & 0 & 1 & 4096 & 500 ms              & chậm (I2C), không gấp \\
+    \hline
+    T7 control & 0 & 2 & 4096 & chờ queue set       & lệnh của người dùng \\
+    \hline
+    T8 alarm   & 0 & 3 & 3072 & chờ notification    & báo động phải tức thời \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+Mã nguồn chia theo chức năng: \code{main.cpp} (tạo đối tượng và task), \code{task\_io.cpp} (T1, T3, T4, T5), \code{task\_sensor.cpp} (T2, T8), \code{bh1750.cpp} (driver cảm biến), \code{task\_display.cpp} (T6) và \code{task\_control.cpp} (T7, in log, callback của timer). Mọi đối tượng dùng chung khai báo trong \path{include/app.h}, kèm task nào ghi và task nào đọc. Chân, chu kỳ, ngưỡng, mức ưu tiên và kích thước stack đều nằm trong \path{include/config.h}.
+
+% --- CHƯƠNG 3 ---
+\clearpage
+\chapterheading{3}{PHÂN TÍCH CHƯƠNG TRÌNH}
+
+\chapsec{3.1}{Tạo đối tượng kernel và task}
+
+\textit{Nguồn:} \path{src/main.cpp}. Đối tượng kernel được tạo trước các task dùng chúng, và mỗi handle được kiểm tra \code{NULL} vì heap có thể hết. \code{xTaskCreatePinnedToCore(\allowbreak function, name, stack, parameter, priority, \&handle, core)} là bản ESP-IDF của \code{xTaskCreate} có thêm tham số lõi; trên ESP-IDF kích thước stack tính bằng byte, còn FreeRTOS gốc tính bằng word.
+
+Tham số truyền qua \code{pvParameters}: Task 1 nhận chu kỳ (một số ép kiểu thành con trỏ), Task 3 và 4 nhận con trỏ tới cấu hình nút. Các biến cấu hình là \code{static} vì task chạy mãi, còn biến cục bộ của \code{setup()} mất khi hàm kết thúc. Bus I2C được khởi tạo một lần trong \code{setup()} vì có hai task dùng. Sau \code{setup()}, \code{loop()} của Arduino không còn việc gì nên tự xóa task của nó bằng \code{vTaskDelete(NULL)} để trả lại bộ nhớ stack.
+
+\textbf{Minh chứng:} log khởi động (Hình 5) cho thấy OLED được tìm thấy ở 0x3C lúc 339 ms, sau đó cả tám task qua điểm hẹn và BH1750 được tìm thấy ở 0x23 lúc 340 ms; không có dòng ``\code{[BOOT] Khong tao duoc}'' (tạo task thất bại).
+
+\inlinefigure{0.86}{assets_vi/img_136.jpg}{Log khởi động: OLED ở 0x3C, điểm hẹn 8 task, BH1750 ở 0x23}
+
+\chapsec{3.2}{Task 1: LED1 chu kỳ T = 200 ms bằng vTaskDelayUntil}
+
+\textit{Nguồn:} \path{src/task_io.cpp}. \code{vTaskDelay(n)} ngủ \code{n} tick kể từ lúc gọi, nên chu kỳ thật bằng \code{n} cộng thời gian chạy thân vòng lặp và bị trôi. \code{vTaskDelayUntil(\&wake, n)} ngủ tới mốc tuyệt đối \code{wake + n} rồi tự cập nhật \code{wake}, nên chu kỳ luôn đúng 100 ms kể cả khi task ưu tiên cao hơn chiếm CPU. Đảo LED mỗi 100 ms cho ra chu kỳ đầy đủ 200 ms theo yêu cầu.
+
+\textbf{Minh chứng:} chu kỳ được đo từ video thực nghiệm (30 khung hình/s, khoảng 33 ms mỗi khung). Hình 6 là 50 khung liên tiếp kèm thời điểm; LED cao ở giữa là LED1. Các cạnh lên ở 136,467; 136,669; 136,872; 137,075; 137,277; 137,480; 137,682 và 137,885 s: bảy chu kỳ trong 1,418 s, trung bình \textbf{202,6 ms} (mỗi chu kỳ 202--203 ms), mỗi chu kỳ sáng khoảng ba khung ($\approx$100 ms). Kết quả khớp T = 200 ms. Độ lệch +1,3\,\% như nhau ở mọi chu kỳ nhiều khả năng do nhịp khung hình của video điện thoại (không đúng 30 khung/s), không phải do firmware, vốn đếm chu kỳ theo tick 1 ms.
+
+\inlinefigure{0.96}{assets_vi/img_142.png}{LED1 trong 50 khung hình liên tiếp (thời điểm tính bằng giây): mỗi chu kỳ 202--203 ms}
+
+\chapsec{3.3}{Task 2: đọc BH1750 vào biến toàn cục}
+
+\textit{Nguồn:} \path{src/task_sensor.cpp}, \path{src/bh1750.cpp}. Mỗi 500 ms Task 2 lấy mutex I2C, đọc hai byte từ BH1750 (chế độ đo liên tục độ phân giải cao, khoảng 120 ms mỗi lần đo), đổi sang lux (\code{lux = raw / 1.2}) rồi trả mutex. Nếu không thấy cảm biến hoặc cảm biến ngừng trả lời, cờ \code{bhOk} thành false và task thử lại mỗi 5 s, phần còn lại của hệ thống vẫn chạy.
+
+Biến toàn cục theo yêu cầu là struct \code{g\_light} (lux, cờ hợp lệ, số lần đọc, tick). CPU không ghi được nhiều trường trong một lệnh, nên nếu Task 6 hoặc Task 7 (cùng lõi hay lõi kia) đọc đúng lúc Task 2 đang ghi thì có thể thấy bản ghi nửa cũ nửa mới. Mutex \code{g\_lightMutex} ngăn điều này. Mutex khác binary semaphore ở \textbf{kế thừa ưu tiên}: nếu task ưu tiên thấp đang giữ mutex mà task ưu tiên cao phải chờ, task đang giữ được tạm nâng ưu tiên để làm xong và trả sớm, tránh đảo ngược ưu tiên. Dùng timeout 20 ms thay cho \code{portMAX\_DELAY}: hết giờ thì bỏ mẫu đó và ghi log, task không bao giờ treo. \code{vTaskDelayUntil} giữ đúng nhịp 500 ms.
+
+\textbf{Mutex I2C.} BH1750 và OLED dùng chung bus \code{Wire}. Nếu Task 2 bắt đầu truyền khi Task 6 đang gửi dở một khung hình, cả hai lần truyền đều hỏng. Vì vậy mọi lần dùng bus đều nằm trong \code{g\_i2cMutex} (timeout 50 ms). Task 6 có ưu tiên 1, Task 2 có ưu tiên 2; nhờ kế thừa ưu tiên, nếu Task 2 phải chờ bus thì Task 6 được nâng lên ưu tiên 2 cho tới khi trả bus.
+
+\textbf{Minh chứng:} Hình 11 cho thấy các dòng \code{[STAT]} in mỗi 2 s với giá trị lux mới mỗi lần (112,5; 113,3; 115,0 lx), tức Task 2 vẫn cập nhật \code{g\_light} đều đặn. Trong mọi lần chạy, log không có dòng ``T2 khong lay duoc mutex'' (hết giờ chờ mutex) hay ``mat ket noi BH1750'' (lỗi I2C), trong khi OLED vẫn được vẽ mỗi 500 ms trên cùng bus: hai mutex hoạt động mà không làm task nào bị kẹt.
+
+\chapsec{3.4}{Task 3: BTN1 đảo LED2, có chống dội}
+
+\textit{Nguồn:} \path{src/task_io.cpp}. Nút cơ khí bị dội trong vài ms. Bộ chống dội chỉ nhận mức mới sau ba lần đọc giống nhau cách nhau 10 ms và chỉ báo cạnh nhấn, nên mỗi lần nhấn đảo LED2 đúng một lần. Mức ổn định ban đầu đọc từ chân thật, nên nút đang bị giữ lúc cấp điện không bị tính là một lần nhấn.
+
+Lệnh \code{vTaskDelay(10 ms)} trong vòng lặp là bắt buộc: Task 3 (ưu tiên 3) cao hơn Task 1 (ưu tiên 2) trên cùng lõi. Nếu thiếu dòng này, Task 3 không bao giờ block và Task 1 bị đói CPU, LED1 đứng yên. Đây là ví dụ trực tiếp của lập lịch ưu tiên có chiếm quyền ở mục 1.3.
+
+\textbf{Minh chứng:} mỗi lần nhấn sinh đúng một dòng log, ví dụ \code{[14009] BTN1 nhan -> LED2 ON}, và dòng LED2 trên OLED đổi theo (Hình 8); LED1 vẫn nháy trong lúc nhấn, nên Task 3 không làm Task 1 bị đói CPU.
+
+\chapsec{3.5}{Task 4 và 5: đồng bộ bằng binary semaphore}
+
+\textit{Nguồn:} \path{src/task_io.cpp}. Semaphore được tạo ở trạng thái rỗng. Task 5 gọi \code{xSemaphoreTake(\allowbreak ..., portMAX\_DELAY)} nên nằm ở Blocked, không dùng CPU cho tới khi Task 4 give. Khi được give, Task 5 (ưu tiên 4, cao nhất) chiếm CPU ngay và bật LED3 trong 3 s.
+
+Semaphore giữ tối đa một token. Một lần nhấn khi LED3 đang sáng được giữ lại, nên LED3 sáng thêm 3 s ngay sau khi tắt; các lần nhấn tiếp theo làm \code{xSemaphoreGive} trả về \code{pdFALSE} và bị bỏ. Counting semaphore sẽ đếm mọi lần nhấn, nhưng đề yêu cầu binary semaphore.
+
+\textbf{Critical section.} Ba trường của \code{g\_led3} (đang sáng, tick tắt, số lần) phải đổi cùng lúc để Task 6 tính đúng thời gian đếm ngược. Đoạn này chỉ vài lệnh gán, nên dùng \code{taskENTER\_CRITICAL(\&spinlock)} thay cho mutex. Trên ESP32 hai lõi, critical section cần spinlock: tắt ngắt chỉ dừng lõi hiện tại, spinlock chặn lõi còn lại.
+
+\textbf{Minh chứng:} trong Hình 7, dòng \code{T5 nhan sem -> LED3 ON 3s} được in \textit{trước} dòng \code{BTN2 nhan \#3 -> give sem OK}, cả hai ở tick 47669: ngay khi Task 4 give, Task 5 (ưu tiên 4) chiếm quyền. Chu kỳ trước đó cho thấy \code{LED3 OFF} ở 45169 ms; mỗi lần LED3 sáng đúng 3000 ms.
+
+\inlinefigure{0.86}{assets_vi/img_149.jpg}{BTN2 give semaphore; Task 5 chiếm quyền Task 4 và bật LED3 trong 3 s}
+
+\chapsec{3.6}{Task 6: hiển thị OLED mỗi 500 ms}
+
+\textit{Nguồn:} \path{src/task_display.cpp}. Task 6 chép \code{g\_light} trong \code{g\_lightMutex} và \code{g\_led3} trong critical section, nhả khóa ngay. Việc vẽ diễn ra trong RAM, ngoài mọi khóa; chỉ lệnh \code{display()} cuối cùng, gửi khung hình 1 KB qua I2C trong khoảng 25 ms, mới giữ \code{g\_i2cMutex}. Thời gian LED3 còn lại bằng \code{offAt} trừ tick hiện tại; phép trừ không dấu vẫn đúng khi bộ đếm tick tràn.
+
+Màn hình hiện dòng tiêu đề kèm số khung hình, LED2 ON/OFF (kèm \code{[TOI]} khi trời tối), mức sáng theo lux, và LED3 ON kèm đếm ngược 0,1 s và thanh tiến trình, hoặc OFF. Số khung hình tăng 1 mỗi 500 ms; nếu nó đứng yên thì Task 6 không chạy. Trước vòng lặp, Task 6 chờ tối đa 1 s bit \code{EV\_SENSOR\_OK} để không hiện số 0 giả lúc khởi động. Nếu không tìm thấy OLED, task thử lại mỗi 5 s.
+
+\textbf{Minh chứng:} Hình 8 là ba trạng thái hiển thị: ánh sáng bình thường, LED3 đang đếm ngược (\code{ON 1.7s} kèm thanh tiến trình) và báo tối (\code{[TOI]}). Số khung hình ở dòng tiêu đề tăng khoảng hai mỗi giây.
+
+\inlinefigure{0.98}{assets_vi/img_154.jpg}{OLED: ánh sáng bình thường (112,5 lx); LED3 đếm ngược (ON 1,7 s); báo tối [TOI] (3,3 lx)}
+
+\chapsec{3.7}{Task 7: điều khiển qua Serial bằng queue set và software timer}
+
+\textit{Nguồn:} \path{src/task_control.cpp}. Callback nhận UART ghép các ký tự gõ vào thành dòng và đẩy mỗi dòng vào \code{g\_cmdQueue} (chép theo giá trị, timeout 0). Một software timer định kỳ give binary semaphore \code{g\_statSem} mỗi 2 s. Task 7 phải phản ứng với cả hai nguồn, nên chúng được gom vào queue set \code{g\_ctrlSet}: \code{xQueueSelectFromSet} block tới khi một trong hai nguồn có dữ liệu và trả về đó là nguồn nào. Khi rảnh, Task 7 không dùng CPU.
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Các lệnh Serial do Task 7 xử lý}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{2.1cm}|L{5.6cm}|Y|}
+    \hline
+    \textbf{Lệnh} & \textbf{API} & \textbf{Tác dụng} \\
+    \hline
+    \code{s n} / \code{r n} & \code{vTaskSuspend} / \code{vTaskResume} & tạm dừng / chạy lại task \code{n} (Task 7 không tự dừng chính nó) \\
+    \hline
+    \code{p n x} & \code{vTaskPrioritySet} & đổi mức ưu tiên của task \code{n} lúc đang chạy \\
+    \hline
+    \code{stat} & \code{eTaskGetState}, \code{uxTaskGetStackHighWaterMark} & bảng trạng thái, ưu tiên, stack còn dư và lõi của cả 8 task; heap còn trống và thấp nhất; số log bị bỏ \\
+    \hline
+    \code{light} & \code{g\_lightMutex} & in lux hiện tại, số lần đọc và cờ tối \\
+    \hline
+    \code{give} & \code{xSemaphoreGive} & give \code{g\_btn2Sem}, giống nhấn BTN2 \\
+    \hline
+    \code{help} & -- & liệt kê các lệnh \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+Mỗi lần timer kích hoạt, Task 7 in một dòng \code{[STAT]} gồm thời gian chạy, mức sáng, heap còn trống và số dòng log bị bỏ.
+
+\textbf{Minh chứng:} Hình 9: lệnh \code{s 1} lúc 121,6 s dừng Task 1 và \code{r 1} lúc 132,4 s cho chạy lại, trong khi các dòng \code{[STAT]} từ timer 2 s vẫn đến đều ở giữa (queue set phục vụ cả hai nguồn). Hình 10: \code{stat} liệt kê cả tám task; chỉ T7 Running (chính nó đang in bảng), các task khác Blocked, tức không dùng CPU khi chờ.
+
+\inlinefigure{0.84}{assets_vi/img_157.jpg}{Lệnh \code{s 1} và \code{r 1}: Task 1 bị dừng rồi chạy lại trong khi \code{[STAT]} vẫn tiếp tục}
+
+\inlinefigure{0.76}{assets_vi/img_161.jpg}{Lệnh \code{stat}: trạng thái, ưu tiên, stack còn dư và lõi của 8 task; heap và số log bị bỏ}
+
+\chapsec{3.8}{Task 8: báo tối bằng task notification}
+
+\textit{Nguồn:} \path{src/task_sensor.cpp}. Task 2 so sánh lux với hai ngưỡng (có trễ): trạng thái thành tối khi dưới 20 lx (\code{DARK\_ON\_LUX}) và chỉ sáng trở lại khi đạt từ 30 lx (\code{DARK\_OFF\_LUX}) trở lên, nên cảnh báo không bật tắt liên tục quanh một giá trị. Chỉ khi trạng thái thay đổi, Task 2 mới gọi \code{xTaskNotify} với giá trị \code{(dark << 16) | lux}. Task 8 chờ trong \code{xTaskNotifyWait}, cập nhật cờ \code{g\_dark} (OLED hiện \code{[TOI]}) và ghi log. Với tín hiệu một-một, task notification nhẹ và nhanh hơn queue một phần tử, và không cần tạo thêm đối tượng kernel.
+
+\textbf{Minh chứng:} Hình 11 lấy từ hai lần chạy (thời điểm tick bắt đầu lại sau mỗi lần reset): che cảm biến cho dòng \code{[104339] T8 CANH BAO: TOI (7 lx)}; bỏ tay ra cho dòng \code{[99839] T8 het toi, binh thuong (112 lx)}. Mỗi lần đổi trạng thái chỉ có đúng một dòng báo, dù lux đổi mỗi 500 ms, nên Task 8 chỉ thức khi trạng thái thay đổi.
+
+\inlinefigure{0.80}{assets_vi/img_163.jpg}{Task 8: báo tối ở 7 lx (trên) và trở lại bình thường ở 112 lx (dưới), từ hai lần chạy}
+
+\chapsec{3.9}{Kỹ thuật hỗ trợ}
+
+\textbf{Recursive mutex cho Serial} (\path{src/task_control.cpp}). Nếu hai task cùng in, chữ sẽ lẫn vào nhau. Mọi task in log qua \code{app\_log()}, hàm này giữ \code{g\_serialMutex} trong lúc in. Dùng mutex thay cho critical section vì một lần in UART mất hàng trăm micro giây, quá lâu để tắt ngắt. Mutex là loại recursive vì Task 7 giữ nó trong lúc in bảng \code{stat} nhiều dòng và gọi \code{app\_log()} bên trong. Thời gian chờ giới hạn 10 ms; hết giờ thì bỏ dòng log và đếm lại.
+
+\textbf{Event group làm điểm hẹn khởi động} (\path{src/main.cpp}). Mỗi task gọi \code{xEventGroupSync} với bit của mình trước tiên và chờ đủ tám bit. Khi task cuối cùng tới, tất cả được thả ra cùng lúc, nên không task nào chạy khi task khác còn đang được tạo.
+
+\textbf{Minh chứng:} mọi dòng \code{[STAT]} đều kết thúc bằng \code{drop 0} (Hình 11 và 9) và log không có ký tự bị chen lẫn, tức mutex Serial chưa bao giờ hết giờ chờ; điểm hẹn thấy rõ trong log khởi động (Hình 5).
+
+% --- CHƯƠNG 4 ---
+\clearpage
+\chapterheading{4}{THỰC NGHIỆM VÀ ĐÁNH GIÁ}
+
+\chapsec{4.1}{Biên dịch}
+
+Firmware biên dịch với \code{-Wall} và không có cảnh báo nào trong code của project.
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Bộ nhớ sử dụng (môi trường esp32dev)}
+  {\small
+  \begin{tabular}{|l|l|l|}
+    \hline
+    \textbf{Môi trường} & \textbf{RAM} & \textbf{Flash} \\
+    \hline
+    esp32dev & 22.424 B / 320 KB (6,8 \%) & 373.427 B / 1,25 MB (28,5 \%) \\
+    \hline
+  \end{tabular}}
+\end{minipage}\par\medskip
+
+\inlinefigure{0.88}{assets_vi/img_170.jpg}{Nạp firmware lên ESP32 qua COM5}
+
+\chapsec{4.2}{Kiểm thử trên kit thật}
+
+Mọi kiểm thử, trừ kịch bản 4, chạy ngày 29/11/2026 trên mạch ở Hình 3, Serial Monitor 115200 baud. Số trong ngoặc vuông ở log là thời điểm tick tính bằng ms.
+
+{\small
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\begin{longtable}{|C{0.7cm}|L{2.9cm}|L{4.1cm}|L{\dimexpr\textwidth-0.7cm-2.9cm-4.1cm-8\tabcolsep-5\arrayrulewidth\relax}|}
+  \caption{Các kịch bản kiểm thử trên kit thật (29/11/2026)}\\
+  \hline
+  \textbf{\#} & \textbf{Thao tác} & \textbf{Mong đợi} & \textbf{Kết quả} \\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{\#} & \textbf{Thao tác} & \textbf{Mong đợi} & \textbf{Kết quả} \\
+  \hline
+  \endhead
+  1 & Cấp điện, mở Serial Monitor &
+      8 task qua điểm hẹn; tìm thấy OLED và BH1750; LED1 nháy 5 lần mỗi giây &
+      \textbf{Đạt.} \code{[339] T6 OLED OK tai 0x3C}, \code{[340] T7 8 task da qua diem hen}, \code{[340] T2 BH1750 OK tai 0x23} \\
+  \hline
+  2 & Nhấn BTN1 &
+      LED2 đảo mỗi lần nhấn; OLED hiện ON/OFF &
+      \textbf{Đạt.} \code{[14009] BTN1 nhan -> LED2 ON}; LED2 và dòng trên OLED đổi theo mỗi lần nhấn \\
+  \hline
+  3 & Nhấn BTN2 &
+      LED3 sáng 3 s; OLED đếm ngược rồi OFF &
+      \textbf{Đạt.} \code{[47669] T5 nhan sem -> LED3 ON 3s (lan 3)} được in trước \code{BTN2 nhan \#3 -> give sem OK} ở cùng một tick: Task 5 (prio 4) chiếm quyền Task 4 (prio 3) ngay khi semaphore được give; LED3 tắt sau 3000 ms; OLED hiện \code{LED3 : ON 1.7s} \\
+  \hline
+  4 & Nhấn BTN2 lần nữa khi LED3 đang sáng &
+      lần nhấn được giữ thành một token; LED3 sáng lại ngay sau đó &
+      \textbf{Đạt} (lần chạy 16/11/2026; code Task 4/5 không đổi). Lần nhấn ở \code{[37301]} khi LED3 đang sáng được giữ: \code{[39690] LED3 OFF}, rồi \code{LED3 ON} lại ngay \\
+  \hline
+  5 & Che rồi mở BH1750 &
+      lux giảm; dưới 20 lx Task 8 báo tối và OLED hiện \code{[TOI]}; từ 30 lx trở lên hết báo tối &
+      \textbf{Đạt.} Phòng sáng 90--115 lx. Khi che: \code{[104339] T8 CANH BAO: TOI (7 lx)}, xuống tới 0,8 lx; OLED \code{[TOI] 3.3 lx}. Khi mở (lần chạy khác): \code{[99839] T8 het toi, binh thuong (112 lx)} \\
+  \hline
+  6 & Gõ \code{s 1}, rồi \code{r 1} &
+      LED1 dừng rồi nháy lại; các task khác vẫn chạy &
+      \textbf{Đạt.} \code{[121609] Da suspend T1\_led1}, \code{[132411] Da resume T1\_led1}; dòng \code{[STAT]} vẫn in đều mỗi 2 s ở giữa \\
+  \hline
+  7 & Gõ \code{stat} &
+      bảng 8 task kèm stack còn dư; heap; log bỏ = 0 &
+      \textbf{Đạt.} Mọi task Blocked trừ T7 (Running, chính nó đang in bảng); stack còn dư thấp nhất 1456 B; heap 237.928 B, thấp nhất 228.552 B; log bỏ 0 \\
+  \hline
+\end{longtable}}
+
+Cả bảy kịch bản đều đạt. Ở mọi dòng \code{[STAT]}, heap còn trống giữ nguyên 237.928 B nên không rò bộ nhớ (mức thấp nhất 228.552 B chỉ là lần giảm tạm thời, nhiều khả năng lúc khởi động), và không dòng log nào bị bỏ.
+
+\chapsec{4.3}{Sử dụng tài nguyên}
+
+Hình 13 là stack dùng tối đa của từng task, đo bằng \code{uxTaskGetStack\allowbreak HighWaterMark} (lệnh \code{stat}, sau 144 s chạy). Task nào cũng còn dư ít nhất 1,4 KB, nên kích thước stack an toàn; trước đây stack 2048 byte của T5 và T8 chỉ còn dư khoảng 650 B nên đã tăng lên 3072 B.
+
+\inlinefigure{0.78}{assets_vi/img_177.png}{Stack sử dụng của từng task trên kit thật}
+
+% =============================================================================
+% KẾT LUẬN & TÀI LIỆU THAM KHẢO
+% =============================================================================
+\mainpartheading{KẾT LUẬN}
+
+Cả tám task đã được hiện thực và kiểm chứng trên kit ESP32 thật, cả bảy kịch bản kiểm thử đều đạt. LED1 giữ chu kỳ 200 ms nhờ \code{vTaskDelayUntil}; giá trị BH1750 được chia sẻ an toàn qua mutex, và bus I2C dùng chung với OLED được bảo vệ bằng mutex thứ hai có kế thừa ưu tiên; nút nhấn được chống dội; nút 2 điều khiển LED3 qua binary semaphore với thời gian sáng đúng 3 s; OLED hiện đủ các thông tin yêu cầu mỗi 500 ms. Task 7 điều khiển và giám sát hệ thống qua queue set nhận từ queue lệnh và software timer, còn Task 8 báo tối có trễ thông qua task notification.
+
+Bài học chính: task RTOS đúng nghĩa dành phần lớn thời gian ở Blocked; mỗi tài nguyên dùng chung cần cơ chế bảo vệ phù hợp với độ dài đoạn găng (critical section cho vài lệnh, mutex cho việc dài như in UART hay truyền I2C); và kích thước stack phải đo, không được đoán. Hướng mở rộng là dùng counting semaphore để đếm mọi lần nhấn nút và gửi dữ liệu cảm biến qua WiFi.
+
+\mainpartheading{TÀI LIỆU THAM KHẢO}
+
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em,itemsep=6pt,topsep=4pt]
+  \item R. Barry, \textit{Mastering the FreeRTOS Real Time Kernel -- A Hands-On Tutorial Guide}, Real Time Engineers Ltd.
+  \item FreeRTOS Kernel Documentation, \url{https://www.freertos.org/Documentation}
+  \item Espressif Systems, \textit{ESP-IDF Programming Guide -- FreeRTOS (SMP)}, \url{https://docs.espressif.com/projects/esp-idf}
+  \item Espressif Systems, \textit{ESP32 Technical Reference Manual}.
+  \item ROHM Semiconductor, \textit{BH1750FVI Digital 16-bit Serial Output Type Ambient Light Sensor IC}, datasheet.
+  \item Adafruit, SSD1306 OLED library, \url{https://github.com/adafruit/Adafruit_SSD1306}
+  \item Đặng Đình Mạnh, mã nguồn project, \url{https://github.com/Astronaut216/rtos-freertos-esp32}
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,804 @@
+\documentclass[a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont[Scale=0.80]{DejaVu Sans Mono}
+
+% Symmetric margins: left = right = 2.5 cm -> perfectly centered on A4 (21.0 x 29.7 cm)
+\usepackage[
+  a4paper,
+  left=2.5cm,
+  right=2.5cm,
+  top=2.5cm,
+  bottom=2.5cm,
+  headheight=16pt,
+  headsep=12pt,
+  footskip=1.1cm
+]{geometry}
+
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\definecolor{titleblue}{RGB}{46,76,126}
+
+% Exact 13pt body font size and proportional scale
+\makeatletter
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{13pt}{20.2pt}%
+  \abovedisplayskip 10pt \@plus2pt \@minus5pt
+  \abovedisplayshortskip \z@ \@plus3pt
+  \belowdisplayshortskip 6pt \@plus3pt \@minus3pt
+  \belowdisplayskip \abovedisplayskip
+  \let\@listi\@listI}
+\normalsize
+\renewcommand\small{%
+  \@setfontsize\small{11.5pt}{15.5pt}%
+  \abovedisplayskip 8pt \@plus2pt \@minus4pt
+  \belowdisplayskip \abovedisplayskip}
+\renewcommand\footnotesize{\@setfontsize\footnotesize{10.5pt}{14pt}}
+\renewcommand\large{\@setfontsize\large{14pt}{18.5pt}}
+\renewcommand\Large{\@setfontsize\Large{15pt}{19.5pt}}
+\renewcommand\LARGE{\@setfontsize\LARGE{16pt}{21pt}}
+\renewcommand\huge{\@setfontsize\huge{18pt}{23pt}}
+\makeatother
+
+% Paragraph and line-breaking tuning (eliminates overfull right-margin protrusions)
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\emergencystretch=4em
+\Urlmuskip=0mu
+\widowpenalty=10000
+\clubpenalty=10000
+
+% Lists
+\setlist[itemize]{topsep=3pt,itemsep=4pt,parsep=0pt,leftmargin=1.6em}
+
+% Captions
+\captionsetup[figure]{font={small,it},labelsep=period,justification=centering,skip=6pt}
+\captionsetup[table]{font={small,it},labelsep=period,justification=centering,skip=6pt}
+
+% Non-floating figure/table helpers so figures and tables never drift out of their section
+\newcommand{\inlinefigure}[3]{%
+  \par\medskip\noindent
+  \begin{minipage}{\textwidth}
+    \centering
+    \includegraphics[width=#1\textwidth]{#2}
+    \captionof{figure}{#3}
+  \end{minipage}\par\medskip
+}
+
+% Tables
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{5.5pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Running headers and footers
+\fancypagestyle{frontmatter}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\small \thepage}%
+}
+\fancypagestyle{mainmatter}{%
+  \fancyhf{}%
+  \fancyhead[R]{\small\itshape Personal Project -- FreeRTOS on ESP32}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \fancyfoot[C]{\small \thepage}%
+}
+
+% Table of contents, List of Figures, List of Tables formatting
+\renewcommand{\cftdot}{.}
+\renewcommand{\cftdotsep}{1.8}
+
+\newcommand{\frontheading}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{part}{#1}%
+  \begin{center}
+    {\LARGE\bfseries #1\par}
+  \end{center}
+  \vspace{8pt}%
+}
+
+\newcommand{\mainpartheading}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{part}{#1}%
+  \begin{center}
+    {\LARGE\bfseries #1\par}
+  \end{center}
+  \vspace{6pt}%
+}
+
+\newcommand{\introsec}[2]{%
+  \vspace{8pt}%
+  \phantomsection
+  \addcontentsline{toc}{section}{#1.\ #2}%
+  {\large\bfseries #1.\ #2\par}\nopagebreak[4]%
+  \vspace{2pt}\nopagebreak[4]%
+}
+
+\newcommand{\chapterheading}[2]{%
+  \vspace{10pt}%
+  \phantomsection
+  \addcontentsline{toc}{section}{CHAPTER #1: #2}%
+  {\Large\bfseries CHAPTER #1: #2\par}\nopagebreak[4]%
+  \vspace{4pt}\nopagebreak[4]%
+}
+
+\newcommand{\chapsec}[2]{%
+  \vspace{8pt}%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{#1.\ #2}%
+  {\large\bfseries #1.\ #2\par}\nopagebreak[4]%
+  \vspace{2pt}\nopagebreak[4]%
+}
+
+\renewcommand{\cftpartfont}{\normalsize\bfseries}
+\renewcommand{\cftpartpagefont}{\normalsize\bfseries}
+\renewcommand{\cftpartleader}{\bfseries\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforepartskip}{5pt}
+
+\renewcommand{\cftsecfont}{\normalsize}
+\renewcommand{\cftsecpagefont}{\normalsize}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftsecindent}{1.5em}
+\setlength{\cftbeforesecskip}{3pt}
+
+\renewcommand{\cftsubsecfont}{\normalsize}
+\renewcommand{\cftsubsecpagefont}{\normalsize}
+\renewcommand{\cftsubsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftsubsecindent}{3.0em}
+\setlength{\cftbeforesubsecskip}{2pt}
+
+\renewcommand{\cftfigpresnum}{Figure~}
+\renewcommand{\cftfigaftersnum}{.}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cftfignumwidth}{4.9em}
+\setlength{\cftbeforefigskip}{4pt}
+
+\renewcommand{\cfttabpresnum}{Table~}
+\renewcommand{\cfttabaftersnum}{.}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cfttabnumwidth}{4.5em}
+\setlength{\cftbeforetabskip}{4pt}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+% =============================================================================
+% COVER PAGE (perfectly centered on A4)
+% =============================================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  % Draw ornamental border centered strictly on the physical A4 page
+  \begin{tikzpicture}[remember picture, overlay]
+    \node at (current page.center) {%
+      \includegraphics[width=17.0cm,height=25.6cm]{assets_en/img_5.png}%
+    };
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{1.0cm}
+
+  {\fontsize{11pt}{15.5pt}\selectfont\bfseries
+    HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY AND ENGINEERING\par
+    FACULTY OF ADVANCED EDUCATION\par}
+
+  \vspace{0.4cm}
+  \begin{tikzpicture}
+    \draw[line width=0.7pt] (0,0.09) -- (5.8,0.09);
+    \draw[line width=0.4pt] (0,0)    -- (5.8,0);
+  \end{tikzpicture}\par
+
+  \vspace{0.75cm}
+  \includegraphics[width=3.8cm]{assets_en/img_8.png}\par
+
+  \vspace{0.75cm}
+  {\huge\bfseries COURSE REPORT\par}
+  \vspace{0.2cm}
+  {\normalsize Subject: Real Time Operating System\par}
+  {\normalsize\itshape First semester, academic year 2026--2027\par}
+
+  \vspace{0.8cm}
+  {\Large\bfseries PERSONAL PROJECT\par}
+  \vspace{0.25cm}
+  {\color{titleblue}\fontsize{17.5pt}{22.5pt}\selectfont\bfseries
+    FREERTOS ON ESP32: CONCURRENT\par
+    TASKS FOR LEDS, BUTTONS, A LIGHT\par
+    SENSOR AND AN OLED DISPLAY\par}
+
+  \vspace{1.15cm}
+  \begin{tabular}{@{}L{3.7cm}L{6.3cm}r@{}}
+    \textbf{Supervisor:}   & Huynh Hoang Ha  & \\[6pt]
+    \textbf{Subject code:} & 261RTOS345264E  & \\[12pt]
+    \textbf{Student:}      & Dang Dinh Manh  & 24119055 \\
+  \end{tabular}
+
+  \vfill
+  {\normalsize\itshape Ho Chi Minh City, December 1, 2026\par}
+  \vspace*{0.75cm}
+\end{titlepage}
+
+% =============================================================================
+% FRONT MATTER (Roman numerals i, ii, ...)
+% =============================================================================
+\pagestyle{frontmatter}
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% --- STUDENT INFORMATION ---
+\frontheading{STUDENT INFORMATION}
+
+\begin{center}
+  {\bfseries SEMESTER I, ACADEMIC YEAR: 2026--2027\par}
+  \vspace{2pt}
+  {\bfseries PERSONAL PROJECT\par}
+\end{center}
+
+\vspace{6pt}
+\underline{Topic:} FreeRTOS on ESP32: concurrent tasks for LEDs, buttons, a light sensor and an OLED display.
+
+\vspace{10pt}
+\begin{center}
+  {\small
+  \begin{tabular}{|C{1.1cm}|C{3.6cm}|C{2.6cm}|C{3.2cm}|C{3.0cm}|}
+    \hline
+    \textbf{No.} & \textbf{FULL NAME} & \textbf{Student ID} & \textbf{COMPLETION (\%)} & \textbf{SIGNATURE} \\
+    \hline
+    1 & Dang Dinh Manh & 24119055 & 100 & \\[6pt]
+    \hline
+  \end{tabular}}
+\end{center}
+
+\vspace{10pt}
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{6pt}
+Lecturer's comments:
+
+\vspace{8pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+\vspace{10pt}
+\noindent\dotfill\par
+
+\vspace{14pt}
+\hfill
+\begin{minipage}{7.2cm}
+  \centering
+  \textit{Ho Chi Minh City, December 1, 2026}\par
+  \vspace{2pt}
+  \textit{Lecturer}\par
+  \vspace{2.2cm}
+  \dotfill
+\end{minipage}
+
+% --- ABSTRACT ---
+\frontheading{ABSTRACT}
+
+This project applies FreeRTOS on an ESP32 DevKit (ESP32-WROOM-32, two Xtensa LX6 cores) to run eight concurrent tasks that control three LEDs, two push buttons, a BH1750 digital light sensor and an SSD1306 OLED display. LED1 blinks with an exact 200 ms period using \code{vTaskDelayUntil}. Task 2 reads the light level in lux every 500 ms into a global structure protected by a mutex, and a second mutex protects the I2C bus shared by the sensor and the display. Button 1 toggles LED2 through a debounced polling loop; Button 2 gives a binary semaphore that makes Task 5 light LED3 for 3 s; the OLED shows the LED2 state, the light level and the LED3 countdown every 500 ms.
+
+Two further tasks apply more kernel features: Task 7 waits on a queue set that combines a command queue fed by the UART and a semaphore from a software timer, and lets the user suspend, resume and re-prioritise tasks and read stack and heap statistics; Task 8 raises a darkness alarm with hysteresis (20/30 lx) through a task notification. A dual-core critical section, a recursive mutex for logging and an event-group start-up rendezvous complete the design. On the real circuit all seven test scenarios pass: LED3 stays on for exactly 3 s, the darkness alarm triggers at 7 lx and clears at 112 lx, every task keeps at least 1.4 KB of free stack, the heap stays constant at 237,928 B and no log line is dropped.
+
+% --- TABLE OF CONTENTS ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{TABLE OF CONTENTS}
+\begin{center}
+  {\LARGE\bfseries TABLE OF CONTENTS\par}
+\end{center}
+\vspace{6pt}
+\makeatletter
+\@starttoc{toc}
+\makeatother
+
+% --- LIST OF FIGURES ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{LIST OF FIGURES}
+\begin{center}
+  {\LARGE\bfseries LIST OF FIGURES\par}
+\end{center}
+\vspace{6pt}
+\makeatletter
+\@starttoc{lof}
+\makeatother
+
+% --- LIST OF TABLES ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{LIST OF TABLES}
+\begin{center}
+  {\LARGE\bfseries LIST OF TABLES\par}
+\end{center}
+\vspace{6pt}
+\makeatletter
+\@starttoc{lot}
+\makeatother
+
+% --- LIST OF ABBREVIATIONS ---
+\frontheading{LIST OF ABBREVIATIONS}
+
+\begin{center}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{2.8cm}|Y|}
+    \hline
+    \textbf{Abbreviation} & \multicolumn{1}{c|}{\textbf{Meaning}} \\
+    \hline
+    ADC  & Analog-to-Digital Converter \\
+    \hline
+    API  & Application Programming Interface \\
+    \hline
+    FIFO & First In, First Out \\
+    \hline
+    GPIO & General-Purpose Input/Output \\
+    \hline
+    I2C  & Inter-Integrated Circuit --- two-wire serial bus \\
+    \hline
+    IDF  & IoT Development Framework (ESP-IDF, Espressif's SDK) \\
+    \hline
+    ISR  & Interrupt Service Routine \\
+    \hline
+    LED  & Light-Emitting Diode \\
+    \hline
+    OLED & Organic Light-Emitting Diode display \\
+    \hline
+    RAM  & Random-Access Memory \\
+    \hline
+    RTOS & Real-Time Operating System \\
+    \hline
+    SMP  & Symmetric Multiprocessing --- one scheduler for both cores \\
+    \hline
+    UART & Universal Asynchronous Receiver-Transmitter --- serial port \\
+    \hline
+    USB  & Universal Serial Bus \\
+    \hline
+  \end{tabularx}}
+\end{center}
+
+% =============================================================================
+% MAIN MATTER (Arabic numerals 1, 2, ...)
+% =============================================================================
+\clearpage
+\pagestyle{mainmatter}
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% --- INTRODUCTION ---
+\phantomsection
+\addcontentsline{toc}{part}{INTRODUCTION}
+\begin{center}
+  {\LARGE\bfseries INTRODUCTION\par}
+\end{center}
+\vspace{4pt}
+
+\introsec{1}{Project overview}
+
+This project uses FreeRTOS, which is built into ESP-IDF and used here through the Arduino framework, on an ESP32 DevKit (ESP32-WROOM-32 module, CP2102 USB-UART bridge). Eight tasks run concurrently to control three LEDs, two push buttons, a BH1750 digital light sensor and an SSD1306 OLED display. The six required tasks and two additional tasks (a Serial control task and a darkness alarm) are all implemented and were verified on the real circuit.
+
+This report covers the theory, design, analysis and experimental results only. The full source code is on GitHub: \url{https://github.com/Astronaut216/rtos-freertos-esp32} (folder \path{01_Personal_FreeRTOS_ESP32/}); each section names the source file that contains the technique being discussed. The experiment video is \path{demo/Demo_ThucNghiem_FreeRTOS_ESP32_BH1750.mp4} in the same repository.
+
+Development environment: VS Code with PlatformIO, platform pioarduino 55.03.30 (Arduino-ESP32 3.3.0, ESP-IDF 5.5, FreeRTOS V10.5.1 SMP on two cores, 1000 Hz tick).
+
+\introsec{2}{Requirements and objectives}
+
+The assignment requires six tasks; Tasks 7 and 8 were added to apply further FreeRTOS techniques. Table 1 lists every requirement and how it is met.
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Requirements and their implementation}
+  {\small
+  \begin{tabularx}{\textwidth}{|C{0.9cm}|Y|L{3.0cm}|L{4.0cm}|C{1.2cm}|}
+    \hline
+    \textbf{Task} & \textbf{Requirement} & \textbf{Function} & \textbf{Main technique} & \textbf{Status} \\
+    \hline
+    1 & LED1 blinks with period T = 200 ms & \code{task1\_led1()} & \code{vTaskDelayUntil}, \code{pvParameters} & Done \\
+    \hline
+    2 & Read the light sensor every 500 ms into a global variable & \code{task2\_sensor()} & mutex, I2C mutex & Done \\
+    \hline
+    3 & Button 1 toggles LED2 (polling loop) & \code{task3\_btn1()} & debounce, \code{vTaskDelay} & Done \\
+    \hline
+    4 & Pressing Button 2 gives a binary semaphore & \code{task4\_btn2()} & \code{xSemaphoreGive} & Done \\
+    \hline
+    5 & Wait for the semaphore, LED3 on for 3 s, then off & \code{task5\_led3()} & \code{xSemaphoreTake}, critical section & Done \\
+    \hline
+    6 & OLED: LED2 state, light value, LED3 countdown, every 500 ms & \code{task6\_oled()} & mutex, event group & Done \\
+    \hline
+    7 & Control and monitor the system through Serial commands & \code{task7\_control()} & queue, queue set, software timer & Done \\
+    \hline
+    8 & Darkness alarm below a light threshold & \code{task8\_alarm()} & task notification & Done \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+\introsec{3}{Scope}
+
+The project covers one ESP32 DevKit board with local peripherals only: three LEDs, two buttons, a BH1750 light sensor and an OLED on one I2C bus, and a USB serial link to the PC. Networking (WiFi, cloud) is outside the scope. All results come from the real circuit; the FreeRTOS version is the one shipped with ESP-IDF 5.5.
+
+\introsec{4}{Report structure}
+
+Chapter 1 summarises the FreeRTOS theory used in the project. Chapter 2 describes the hardware and software design. Chapter 3 analyses how each task and technique is implemented, each followed by its evidence from the real kit. Chapter 4 presents the build results, the seven test scenarios and the resource usage. The conclusion summarises the results and the lessons learned.
+
+% =============================================================================
+% MAIN CONTENT
+% =============================================================================
+\mainpartheading{MAIN CONTENT}
+
+% --- CHAPTER 1 ---
+\chapterheading{1}{FREERTOS THEORETICAL BACKGROUND}
+
+\chapsec{1.1}{Architecture}
+
+FreeRTOS is an open-source real-time kernel (MIT licence) written in C. It has two parts:
+\begin{itemize}
+  \item A hardware-independent core: \code{tasks.c} (scheduler and task lists), \code{queue.c} (queues; semaphores and mutexes are built on queues), \code{timers.c}, \code{event\_groups.c} and \code{stream\_buffer.c}.
+  \item A port layer that implements the context switch, the tick interrupt and critical sections for each CPU. On the ESP32 this is Espressif's Xtensa SMP port: one scheduler serves both cores, and a task can be pinned to one core.
+\end{itemize}
+
+The kernel is configured through \code{FreeRTOSConfig.h}, which ESP-IDF generates from menuconfig: tick rate, number of priorities (25 on the ESP32), system task stack sizes and feature switches. An application is no longer one \code{while(1)} super-loop: each function is an independent task with its own stack, and the kernel decides which task runs at every moment.
+
+\chapsec{1.2}{Characteristics}
+
+\begin{itemize}
+  \item \textbf{Priority-based preemptive scheduling:} the highest-priority Ready task always runs, and a higher-priority task that becomes Ready takes the CPU immediately.
+  \item \textbf{Round-robin time slicing} on each tick between Ready tasks of equal priority.
+  \item \textbf{Deterministic:} context-switch and API times are bounded, so the worst-case response can be predicted, which is what makes the kernel real-time.
+  \item \textbf{Small footprint:} a few kilobytes of flash; every object can be allocated dynamically or statically.
+  \item \textbf{Time in ticks:} every wait is given in ticks; \code{pdMS\_TO\_TICKS()} converts milliseconds to ticks. In this project 1 tick = 1 ms.
+\end{itemize}
+
+\chapsec{1.3}{Task states and the scheduler}
+
+A task is always in one of four states (Figure 1). The key point is that a Blocked task, waiting for time or for an event, uses no CPU. A well-designed task therefore spends most of its time Blocked and wakes only when it has work to do. If a high-priority task loops without ever blocking, every lower-priority task on the same core starves.
+
+\inlinefigure{0.68}{assets_en/img_107.png}{Task state transitions in FreeRTOS}
+
+The 1 kHz tick interrupt wakes the scheduler: it increments the tick count, moves tasks whose wait has expired from Blocked to Ready, and then selects the highest-priority Ready task. When no task is Ready, the idle task (priority 0) runs; on the ESP32 it also feeds the watchdog and frees the memory of deleted tasks.
+
+\clearpage
+\chapsec{1.4}{Components}
+
+\par\smallskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{FreeRTOS objects and where they are used in this project}
+  {\small\renewcommand{\arraystretch}{1.05}
+  \begin{tabularx}{\textwidth}{|L{3.0cm}|Y|L{5.0cm}|}
+    \hline
+    \textbf{Component} & \textbf{What it is / when to use it} & \textbf{In this project} \\
+    \hline
+    Task & A \code{void f(void*)} function with an infinite loop, its own stack and a priority & Tasks 1--8 (Table 4) \\
+    \hline
+    Binary semaphore & A 0/1 flag for signalling an event; any task may give it & \code{g\_btn2Sem}: Task 4 $\rightarrow$ Task 5 \\
+    \hline
+    Mutex & A semaphore for mutual exclusion with priority inheritance; only the holder may release it & \code{g\_lightMutex} protects \code{g\_light}; \code{g\_i2cMutex} protects the I2C bus \\
+    \hline
+    Recursive mutex & A mutex that the holding task may take again & \code{g\_serialMutex} protects Serial logging \\
+    \hline
+    Event group & A set of flag bits; \code{xEventGroupSync} is a rendezvous & start-up rendezvous, sensor-ready flag \\
+    \hline
+    Critical section & Interrupts off plus a spinlock (two cores), for very short code & \code{g\_led3Lock} \\
+    \hline
+    Queue & A FIFO that copies data by value, with waits when empty or full & \code{g\_cmdQueue}: command lines for Task 7 \\
+    \hline
+    Queue set & Groups several queues/semaphores so that one task waits on all of them & \code{g\_ctrlSet}: commands + timer \\
+    \hline
+    Task notification & A 32-bit value sent directly to one task, lighter than a queue & Task 2 $\rightarrow$ Task 8 \\
+    \hline
+    Software timer & A callback run by the timer daemon task, once or periodically & \code{g\_statTimer}, every 2 s \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\smallskip
+
+\chapsec{1.5}{Design strategies applied}
+
+\begin{itemize}[itemsep=1pt,parsep=0pt,topsep=2pt]
+  \item \textbf{Priority by deadline:} work that must react quickly (LED3 answering the semaphore, the buttons, the alarm) gets a high priority; slow, non-urgent work (drawing the OLED) gets the lowest.
+  \item \textbf{Core split:} core 1 handles I/O (LEDs, buttons) and core 0 handles background work (sensor, OLED, control). Drawing the OLED takes about 25 ms and does not disturb the LED rhythm.
+  \item \textbf{One protection per shared resource:} the I2C bus is shared by Task 2 (BH1750) and Task 6 (OLED), so it has its own mutex; Serial is shared by every task, so it has a recursive mutex.
+  \item \textbf{Short locks:} data is copied under the lock and the lock is released at once; slow processing happens outside.
+  \item \textbf{Bounded mutex waits:} periodic tasks take every mutex with a timeout and skip the cycle on timeout; only Task 7 waits without limit while printing \code{stat}.
+\end{itemize}
+
+% --- CHAPTER 2 ---
+\clearpage
+\chapterheading{2}{SYSTEM DESIGN}
+
+\chapsec{2.1}{Hardware}
+
+\inlinefigure{0.88}{assets_en/img_117.png}{Hardware connection diagram}
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Pin map (defined in \code{include/config.h})}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{4.0cm}|L{2.7cm}|Y|}
+    \hline
+    \textbf{Component} & \textbf{ESP32 pin} & \textbf{Notes} \\
+    \hline
+    LED1, LED2, LED3 (+220 $\Omega$) & GPIO19, 18, 23 & high = on \\
+    \hline
+    BTN1, BTN2 (to GND) & GPIO4, 13 & \code{INPUT\_PULLUP}: released = 1, pressed = 0 \\
+    \hline
+    BH1750 light sensor & SDA 32, SCL 33 & I2C address 0x23 (ADDR to GND), 0x5C as fallback; 3V3 supply \\
+    \hline
+    OLED SSD1306 128$\times$64 & SDA 32, SCL 33 & same I2C bus at 400 kHz, address 0x3C \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+The pins avoid the ESP32 strapping pins (0, 2, 5, 12, 15) and the flash pins (6--11). The BH1750 and the OLED share one I2C bus at different addresses (0x23 and 0x3C), so the sensor needs no extra GPIO. The BH1750 replaced the photoresistor of the earlier prototype: it reports calibrated illuminance in lux directly (1 lx resolution) instead of an uncalibrated ADC percentage that saturated in a bright room. The kit and breadboard are shared with my group, with the supervisor's approval; the program is my own. Figure 3 shows the real circuit.
+
+\inlinefigure{0.56}{assets_en/img_125.jpg}{Real circuit on the breadboard: ESP32 DevKit, three LEDs, two buttons, BH1750 and OLED}
+
+\chapsec{2.2}{Software}
+
+\inlinefigure{0.92}{assets_en/img_127.png}{Software architecture: eight tasks on two cores and the kernel objects between them}
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Tasks}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{2.2cm}|C{1.0cm}|C{1.0cm}|C{1.8cm}|L{3.5cm}|Y|}
+    \hline
+    \textbf{Task} & \textbf{Core} & \textbf{Prio} & \textbf{Stack (B)} & \textbf{Period / event} & \textbf{Reason for the priority} \\
+    \hline
+    T1 led1    & 1 & 2 & 3072 & 100 ms (T = 200 ms) & steady rhythm, very short work \\
+    \hline
+    T2 sensor  & 0 & 2 & 3072 & 500 ms              & periodic, not urgent \\
+    \hline
+    T3 btn1    & 1 & 3 & 3072 & scan 10 ms          & buttons must respond quickly \\
+    \hline
+    T4 btn2    & 1 & 3 & 3072 & scan 10 ms          & same as T3 \\
+    \hline
+    T5 led3    & 1 & 4 & 3072 & wait semaphore      & highest: LED3 lights at once \\
+    \hline
+    T6 oled    & 0 & 1 & 4096 & 500 ms              & slow (I2C), not urgent \\
+    \hline
+    T7 control & 0 & 2 & 4096 & wait queue set      & user commands \\
+    \hline
+    T8 alarm   & 0 & 3 & 3072 & wait notification   & the alarm must be immediate \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+The code is split by function: \code{main.cpp} (creates objects and tasks), \code{task\_io.cpp} (T1, T3, T4, T5), \code{task\_sensor.cpp} (T2, T8), \code{bh1750.cpp} (sensor driver), \code{task\_display.cpp} (T6) and \code{task\_control.cpp} (T7, logging, timer callback). Every shared object is declared in \path{include/app.h} together with the task that writes it and the tasks that read it. Pins, periods, thresholds, priorities and stack sizes are all in \path{include/config.h}.
+
+% --- CHAPTER 3 ---
+\clearpage
+\chapterheading{3}{PROGRAM ANALYSIS}
+
+\chapsec{3.1}{Creating kernel objects and tasks}
+
+\textit{Source:} \path{src/main.cpp}. Kernel objects are created before the tasks that use them, and each handle is checked for \code{NULL} because the heap may run out. \code{xTaskCreatePinnedToCore(\allowbreak function, name, stack, parameter, priority, \&handle, core)} is the ESP-IDF variant of \code{xTaskCreate} with an extra core argument; on ESP-IDF the stack size is given in bytes, whereas vanilla FreeRTOS uses words.
+
+Parameters are passed through \code{pvParameters}: Task 1 receives its period (a number cast to a pointer), and Tasks 3 and 4 receive a pointer to their button configuration. The configuration variables are \code{static} because the tasks run forever while the local variables of \code{setup()} disappear when it returns. The I2C bus is initialised once in \code{setup()} because two tasks use it. After \code{setup()}, the Arduino \code{loop()} has nothing to do, so it deletes its own task with \code{vTaskDelete(NULL)} to return its stack memory.
+
+\textbf{Evidence:} the boot log (Figure 5) shows the OLED found at 0x3C at 339 ms, then all eight tasks pass the rendezvous and the BH1750 is found at 0x23 at 340 ms; no ``\code{[BOOT] Khong tao duoc}'' (task creation failed) line appears.
+
+\inlinefigure{0.86}{assets_en/img_135.jpg}{Boot log: OLED at 0x3C, rendezvous of the 8 tasks, BH1750 at 0x23}
+
+\chapsec{3.2}{Task 1: LED1 with T = 200 ms using vTaskDelayUntil}
+
+\textit{Source:} \path{src/task_io.cpp}. \code{vTaskDelay(n)} sleeps \code{n} ticks from the moment it is called, so the real period is \code{n} plus the time of the loop body, and it drifts. \code{vTaskDelayUntil(\&wake, n)} sleeps until the absolute time \code{wake + n} and then updates \code{wake}, so the period stays exactly 100 ms even when a higher-priority task preempts Task 1. Toggling the LED every 100 ms gives the required full period of 200 ms.
+
+\textbf{Evidence:} the period was measured from the experiment video (30 frames/s, about 33 ms per frame). Figure 6 shows 50 consecutive frames with their timestamps; the tall LED in the centre is LED1. Its rising edges are at 136.467, 136.669, 136.872, 137.075, 137.277, 137.480, 137.682 and 137.885 s: seven periods in 1.418 s, i.e.\ an average of \textbf{202.6 ms} (each period 202--203 ms), with about three lit frames ($\approx$100 ms) per period. This matches T = 200 ms. The same +1.3\,\% offset in every period most likely comes from the phone video's frame timing (not exactly 30 frames/s), not from the firmware, whose period is counted in 1 ms ticks.
+
+\inlinefigure{0.96}{assets_en/img_141.png}{LED1 in 50 consecutive video frames (timestamps in seconds): one period every 202--203 ms}
+
+\chapsec{3.3}{Task 2: reading the BH1750 into a global variable}
+
+\textit{Sources:} \path{src/task_sensor.cpp}, \path{src/bh1750.cpp}. Every 500 ms Task 2 takes the I2C mutex, reads two bytes from the BH1750 (continuous high-resolution mode, about 120 ms per conversion), converts them to lux (\code{lux = raw / 1.2}) and releases the mutex. If the sensor is missing or stops answering, a flag \code{bhOk} becomes false and the task retries every 5 s while the rest of the system keeps running.
+
+The required global variable is the structure \code{g\_light} (lux, validity flag, sample count, tick). The CPU cannot write several fields in one instruction, so if Task 6 or Task 7 on the same or the other core read while Task 2 is writing, they could see a half-old, half-new record. The mutex \code{g\_lightMutex} prevents this. A mutex differs from a binary semaphore by \textbf{priority inheritance}: if a low-priority task holds the mutex while a high-priority task waits, the holder is temporarily raised so that it finishes and releases sooner, which avoids priority inversion. A 20 ms timeout is used instead of \code{portMAX\_DELAY}: on timeout the sample is skipped and logged, and the task never hangs. \code{vTaskDelayUntil} keeps the exact 500 ms rhythm.
+
+\textbf{I2C mutex.} The BH1750 and the OLED share the \code{Wire} bus. If Task 2 started a transfer while Task 6 was in the middle of sending a frame, both transfers would be corrupted. Every use of the bus is therefore wrapped in \code{g\_i2cMutex} (50 ms timeout). Task 6 has priority 1 and Task 2 has priority 2; thanks to priority inheritance, if Task 2 waits for the bus, Task 6 is raised to priority 2 until it releases it.
+
+\textbf{Evidence:} Figure 11 shows the \code{[STAT]} lines printed every 2 s with a new lux value each time (112.5, 113.3, 115.0 lx), so Task 2 keeps updating \code{g\_light}. During all test runs the log never showed ``T2 khong lay duoc mutex'' (mutex timeout) or ``mat ket noi BH1750'' (I2C failure), while the OLED was refreshed every 500 ms on the same bus: the two mutexes work without blocking either task.
+
+\chapsec{3.4}{Task 3: BTN1 toggles LED2 with debouncing}
+
+\textit{Source:} \path{src/task_io.cpp}. A mechanical button bounces for a few milliseconds. The debouncer accepts a new level only after three equal readings 10 ms apart and reports only the press edge, so one press toggles LED2 exactly once. The initial stable level is read from the pin, so a button held down at power-up is not counted as a press.
+
+The \code{vTaskDelay(10 ms)} in the loop is essential: Task 3 (priority 3) is above Task 1 (priority 2) on the same core. Without this line Task 3 would never block and Task 1 would starve, freezing LED1. This is a direct example of the preemptive priority scheduling of Section 1.3.
+
+\textbf{Evidence:} each press produces exactly one log line, e.g.\ \code{[14009] BTN1 nhan -> LED2 ON}, and the OLED line LED2 changes accordingly (Figure 8); LED1 keeps blinking during the presses, so Task 3 does not starve Task 1.
+
+\chapsec{3.5}{Tasks 4 and 5: synchronisation with a binary semaphore}
+
+\textit{Source:} \path{src/task_io.cpp}. The semaphore is created empty. Task 5 calls \code{xSemaphoreTake(\allowbreak ..., portMAX\_DELAY)}, so it stays Blocked and uses no CPU until Task 4 gives the semaphore. On a give, Task 5 (priority 4, the highest) takes the CPU at once and turns LED3 on for 3 s.
+
+The semaphore holds at most one token. A press while LED3 is on is kept, so LED3 lights for another 3 s right after it turns off; further presses return \code{pdFALSE} from \code{xSemaphoreGive} and are dropped. A counting semaphore would count every press, but the assignment asks for a binary semaphore.
+
+\textbf{Critical section.} The three fields of \code{g\_led3} (on, switch-off tick, count) must change together so that Task 6 computes a correct countdown. The section is only a few assignments, so \code{taskENTER\_CRITICAL(\&spinlock)} is used instead of a mutex. On the dual-core ESP32 a critical section needs a spinlock: disabling interrupts only stops the current core, and the spinlock stops the other one.
+
+\textbf{Evidence:} in Figure 7 the line \code{T5 nhan sem -> LED3 ON 3s} is printed \textit{before} \code{BTN2 nhan \#3 -> give sem OK}, both at tick 47669: as soon as Task 4 gives the semaphore, Task 5 (priority 4) preempts it. The previous cycle shows \code{LED3 OFF} at 45169 ms; LED3 stays on for 3000 ms each time.
+
+\inlinefigure{0.86}{assets_en/img_148.jpg}{BTN2 gives the semaphore; Task 5 preempts Task 4 and turns LED3 on for 3 s}
+
+\chapsec{3.6}{Task 6: OLED display every 500 ms}
+
+\textit{Source:} \path{src/task_display.cpp}. Task 6 copies \code{g\_light} under \code{g\_lightMutex} and \code{g\_led3} inside the critical section, releasing each lock at once. Drawing happens in RAM outside any lock; only the final \code{display()} call, which sends the 1 KB frame over I2C in about 25 ms, holds \code{g\_i2cMutex}. The remaining LED3 time is \code{offAt} minus the current tick; the unsigned subtraction stays correct when the tick counter wraps.
+
+The screen shows a header with a frame counter, LED2 ON/OFF (with \code{[TOI]} when it is dark), the light level in lux, and LED3 ON with a 0.1 s countdown and progress bar, or OFF. The frame counter increases by one every 500 ms; if it stops, Task 6 is not running. Before its loop Task 6 waits up to 1 s for the \code{EV\_SENSOR\_OK} bit, so it never shows a false 0 at power-up. If the OLED is not found, the task retries every 5 s.
+
+\textbf{Evidence:} Figure 8 shows the three display states: normal light, LED3 counting down (\code{ON 1.7s} with the progress bar) and the darkness alarm (\code{[TOI]}). The frame counter in the header increases by about two per second.
+
+\inlinefigure{0.98}{assets_en/img_153.jpg}{OLED: normal light (112.5 lx); LED3 countdown (ON 1.7 s); darkness alarm [TOI] (3.3 lx)}
+
+\chapsec{3.7}{Task 7: Serial control with a queue set and a software timer}
+
+\textit{Source:} \path{src/task_control.cpp}. A UART receive callback assembles typed characters into lines and pushes each line into \code{g\_cmdQueue} (copied by value, timeout 0). A periodic software timer gives the binary semaphore \code{g\_statSem} every 2 s. Task 7 must react to both sources, so they are grouped in the queue set \code{g\_ctrlSet}: \code{xQueueSelectFromSet} blocks until either source has data and returns which one it is. While idle, Task 7 uses no CPU.
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Serial commands handled by Task 7}
+  {\small
+  \begin{tabularx}{\textwidth}{|L{2.1cm}|L{5.6cm}|Y|}
+    \hline
+    \textbf{Command} & \textbf{API} & \textbf{Effect} \\
+    \hline
+    \code{s n} / \code{r n} & \code{vTaskSuspend} / \code{vTaskResume} & suspend / resume task \code{n} (Task 7 refuses to suspend itself) \\
+    \hline
+    \code{p n x} & \code{vTaskPrioritySet} & change the priority of task \code{n} at run time \\
+    \hline
+    \code{stat} & \code{eTaskGetState}, \code{uxTaskGetStackHighWaterMark} & table of state, priority, free stack and core for all 8 tasks; free and minimum heap; dropped logs \\
+    \hline
+    \code{light} & \code{g\_lightMutex} & print the current lux, sample count and dark flag \\
+    \hline
+    \code{give} & \code{xSemaphoreGive} & give \code{g\_btn2Sem}, same as pressing BTN2 \\
+    \hline
+    \code{help} & -- & list the commands \\
+    \hline
+  \end{tabularx}}
+\end{minipage}\par\medskip
+
+On every timer event Task 7 prints a \code{[STAT]} line with the uptime, the light level, the free heap and the number of dropped log lines.
+
+\textbf{Evidence:} Figure 9: \code{s 1} at 121.6 s suspends Task 1 and \code{r 1} at 132.4 s resumes it, while the \code{[STAT]} lines from the 2 s timer keep arriving in between (the queue set serves both sources). Figure 10: \code{stat} lists all eight tasks; only T7 is Running (it prints the table), the others are Blocked, i.e.\ they use no CPU while waiting.
+
+\inlinefigure{0.84}{assets_en/img_156.jpg}{Commands \code{s 1} and \code{r 1}: Task 1 suspended and resumed while \code{[STAT]} continues}
+
+\inlinefigure{0.76}{assets_en/img_160.jpg}{Command \code{stat}: state, priority, free stack and core of the 8 tasks; heap and dropped logs}
+
+\chapsec{3.8}{Task 8: darkness alarm with a task notification}
+
+\textit{Source:} \path{src/task_sensor.cpp}. Task 2 compares the lux value with two thresholds (hysteresis): the state becomes dark below 20 lx (\code{DARK\_ON\_LUX}) and becomes light again only at 30 lx (\code{DARK\_OFF\_LUX}) or above, so the alarm does not flicker around one value. Only when the state changes does Task 2 call \code{xTaskNotify} with the value \code{(dark << 16) | lux}. Task 8 waits in \code{xTaskNotifyWait}, updates the flag \code{g\_dark} (shown as \code{[TOI]} on the OLED) and logs the event. A task notification is lighter and faster than a one-item queue for a one-to-one signal and needs no extra kernel object.
+
+\textbf{Evidence:} Figure 11 comes from two runs (the tick time restarts at each reset): covering the sensor gives \code{[104339] T8 CANH BAO: TOI (7 lx)}; uncovering gives \code{[99839] T8 het toi, binh thuong (112 lx)}. Each change produces exactly one alarm line, although the lux value changes every 500 ms, so Task 8 is woken only on a state change.
+
+\inlinefigure{0.80}{assets_en/img_162.jpg}{Task 8: darkness alarm at 7 lx (top) and return to normal at 112 lx (bottom), from two runs}
+
+\chapsec{3.9}{Supporting techniques}
+
+\textbf{Recursive mutex for Serial} (\path{src/task_control.cpp}). If two tasks print at once, the text interleaves. Every task logs through \code{app\_log()}, which holds \code{g\_serialMutex} while printing. A mutex is used rather than a critical section because a UART print takes hundreds of microseconds, far too long to keep interrupts off. The mutex is recursive because Task 7 holds it while printing the multi-line \code{stat} table and calls \code{app\_log()} inside. The wait is limited to 10 ms; on timeout the line is dropped and counted.
+
+\textbf{Event group as a start-up rendezvous} (\path{src/main.cpp}). Each task first calls \code{xEventGroupSync} with its own bit and waits for all eight bits. When the last task arrives, all tasks are released together, so no task runs while another is still being created.
+
+\textbf{Evidence:} every \code{[STAT]} line ends with \code{drop 0} (Figures 11 and 9) and the log never shows mixed characters, so the Serial mutex never timed out; the rendezvous is visible in the boot log (Figure 5).
+
+% --- CHAPTER 4 ---
+\clearpage
+\chapterheading{4}{EXPERIMENTS AND EVALUATION}
+
+\chapsec{4.1}{Build}
+
+The firmware builds with \code{-Wall} and no warning in the project code.
+
+\par\medskip\noindent
+\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Memory use (environment esp32dev)}
+  {\small
+  \begin{tabular}{|l|l|l|}
+    \hline
+    \textbf{Environment} & \textbf{RAM} & \textbf{Flash} \\
+    \hline
+    esp32dev & 22,424 B / 320 KB (6.8 \%) & 373,427 B / 1.25 MB (28.5 \%) \\
+    \hline
+  \end{tabular}}
+\end{minipage}\par\medskip
+
+\inlinefigure{0.88}{assets_en/img_172.jpg}{Firmware uploaded to the ESP32 through COM5}
+
+\chapsec{4.2}{Tests on the real kit}
+
+All tests except scenario 4 were run on 29/11/2026 on the circuit of Figure 3, with the Serial Monitor at 115200 baud. The bracketed numbers in the log are tick times in milliseconds.
+
+{\small
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\begin{longtable}{|C{0.7cm}|L{2.9cm}|L{4.1cm}|L{\dimexpr\textwidth-0.7cm-2.9cm-4.1cm-8\tabcolsep-5\arrayrulewidth\relax}|}
+  \caption{Test scenarios on the real kit (29/11/2026)}\\
+  \hline
+  \textbf{\#} & \textbf{Action} & \textbf{Expected} & \textbf{Result} \\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{\#} & \textbf{Action} & \textbf{Expected} & \textbf{Result} \\
+  \hline
+  \endhead
+  1 & Power on, open the Serial Monitor &
+      8 tasks pass the rendezvous; OLED and BH1750 found; LED1 blinks 5 times per second &
+      \textbf{Pass.} \code{[339] T6 OLED OK tai 0x3C}, \code{[340] T7 8 task da qua diem hen}, \code{[340] T2 BH1750 OK tai 0x23} \\
+  \hline
+  2 & Press BTN1 &
+      LED2 toggles on each press; OLED shows ON/OFF &
+      \textbf{Pass.} \code{[14009] BTN1 nhan -> LED2 ON}; LED2 and the OLED line change on every press \\
+  \hline
+  3 & Press BTN2 &
+      LED3 on for 3 s; OLED counts down, then OFF &
+      \textbf{Pass.} \code{[47669] T5 nhan sem -> LED3 ON 3s (lan 3)} is printed before \code{BTN2 nhan \#3 -> give sem OK} at the same tick: Task 5 (prio 4) preempts Task 4 (prio 3) as soon as the semaphore is given; LED3 off 3000 ms later; OLED shows \code{LED3 : ON 1.7s} \\
+  \hline
+  4 & Press BTN2 again while LED3 is on &
+      the press is kept as one token; LED3 lights again right after &
+      \textbf{Pass} (run of 16/11/2026; the Task 4/5 code is unchanged). A press at \code{[37301]} while LED3 was on was kept: \code{[39690] LED3 OFF}, then \code{LED3 ON} again at once \\
+  \hline
+  5 & Cover and uncover the BH1750 &
+      lux drops; below 20 lx Task 8 raises the alarm and the OLED shows \code{[TOI]}; at 30 lx or above the alarm clears &
+      \textbf{Pass.} Room light 90--115 lx. Covered: \code{[104339] T8 CANH BAO: TOI (7 lx)}, down to 0.8 lx; OLED \code{[TOI] 3.3 lx}. Uncovered (another run): \code{[99839] T8 het toi, binh thuong (112 lx)} \\
+  \hline
+  6 & Type \code{s 1}, then \code{r 1} &
+      LED1 stops, then blinks again; other tasks keep running &
+      \textbf{Pass.} \code{[121609] Da suspend T1\_led1}, \code{[132411] Da resume T1\_led1}; \code{[STAT]} lines continue every 2 s in between \\
+  \hline
+  7 & Type \code{stat} &
+      table of the 8 tasks with free stack; heap; dropped logs = 0 &
+      \textbf{Pass.} All tasks Blocked except T7 (Running, it prints the table); minimum free stack 1456 B; heap 237,928 B, minimum 228,552 B; dropped logs 0 \\
+  \hline
+\end{longtable}}
+
+All seven scenarios pass. In every \code{[STAT]} line the free heap stayed at 237,928 B, so there is no memory leak (the lower minimum of 228,552 B is a transient dip, most likely at start-up), and no log line was dropped.
+
+\chapsec{4.3}{Resource usage}
+
+Figure 13 shows the peak stack use of each task measured with \code{uxTaskGetStack\allowbreak HighWaterMark} (command \code{stat}, uptime 144 s). Every task keeps at least 1.4 KB free, so the stack sizes are safe; the earlier 2048-byte stacks of T5 and T8 left only about 650 B and were increased to 3072 B.
+
+\inlinefigure{0.78}{assets_en/img_179.png}{Stack use per task on the real kit}
+
+% =============================================================================
+% CONCLUSION & REFERENCES
+% =============================================================================
+\mainpartheading{CONCLUSION}
+
+All eight tasks are implemented and verified on the real ESP32 kit, and all seven test scenarios pass. LED1 keeps a 200 ms period with \code{vTaskDelayUntil}; the BH1750 reading is shared safely through a mutex, and the I2C bus shared with the OLED is protected by a second mutex with priority inheritance; the buttons are debounced; Button 2 drives LED3 through a binary semaphore with an exact 3 s on-time; the OLED shows every required field every 500 ms. Task 7 controls and monitors the system through a queue set fed by a command queue and a software timer, and Task 8 raises a darkness alarm with hysteresis through a task notification.
+
+Main lessons: a proper RTOS task spends most of its time Blocked; each shared resource needs protection that fits the length of its critical section (a critical section for a few instructions, a mutex for longer work such as UART printing or an I2C transfer); and stack sizes must be measured, not guessed. Possible extensions are a counting semaphore to count every button press and sending the sensor data over WiFi.
+
+\mainpartheading{REFERENCES}
+
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em,itemsep=6pt,topsep=4pt]
+  \item R. Barry, \textit{Mastering the FreeRTOS Real Time Kernel -- A Hands-On Tutorial Guide}, Real Time Engineers Ltd.
+  \item FreeRTOS Kernel Documentation, \url{https://www.freertos.org/Documentation}
+  \item Espressif Systems, \textit{ESP-IDF Programming Guide -- FreeRTOS (SMP)}, \url{https://docs.espressif.com/projects/esp-idf}
+  \item Espressif Systems, \textit{ESP32 Technical Reference Manual}.
+  \item ROHM Semiconductor, \textit{BH1750FVI Digital 16-bit Serial Output Type Ambient Light Sensor IC}, datasheet.
+  \item Adafruit, SSD1306 OLED library, \url{https://github.com/adafruit/Adafruit_SSD1306}
+  \item Dang Dinh Manh, project source code, \url{https://github.com/Astronaut216/rtos-freertos-esp32}
+\end{enumerate}
+
+\end{document}

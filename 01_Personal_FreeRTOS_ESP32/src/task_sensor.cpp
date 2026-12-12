@@ -8,23 +8,15 @@
 // =====================================================================
 void task2_sensor(void *pv) {
   bool dark = false;          // trạng thái báo tối cục bộ (có hysteresis)
-  [[maybe_unused]] bool bhOk = false;          // BH1750 đã khởi tạo được chưa
-  [[maybe_unused]] uint32_t bhRetry = 0;       // đếm chu kỳ để thử lại BH1750
+  bool bhOk = false;          // BH1750 đã khởi tạo được chưa
+  uint32_t bhRetry = 0;       // đếm chu kỳ để thử lại BH1750
 
   app_sync_start(EV_T2);
   TickType_t wake = xTaskGetTickCount();
   for (;;) {
     float lux = 0;
     bool  luxOk = false;
-#ifdef SIM_LUX
-    // Chỉ dùng khi chạy giả lập QEMU (env qemu_esp32): QEMU không có BH1750.
-    // Tạo tín hiệu "sáng dần - tối dần" 0..100 lx, chu kỳ 20 s để thử ngưỡng báo tối của Task 8.
-    {
-      uint32_t ph = (xTaskGetTickCount() * portTICK_PERIOD_MS / 500) % 40;   // 0..39
-      lux   = (ph < 20 ? ph : 39 - ph) * 100.0f / 19;
-      luxOk = true;
-    }
-#else
+    
     // BH1750 (I2C): chỉ đụng bus khi đang giữ g_i2cMutex [K15] (Task 6 cũng dùng bus cho OLED)
     if (xSemaphoreTake(g_i2cMutex, pdMS_TO_TICKS(I2C_WAIT_MS)) == pdTRUE) {
       if (!bhOk && bhRetry == 0) {
@@ -41,7 +33,6 @@ void task2_sensor(void *pv) {
       xSemaphoreGive(g_i2cMutex);
     }
     if (!bhOk && ++bhRetry >= BH1750_RETRY_MS / SENSOR_PERIOD_MS) bhRetry = 0;
-#endif
 
     // Ghi biến toàn cục dưới mutex [K6]: Task 6 / Task 7 không bao giờ đọc được
     // bản ghi "nửa cũ nửa mới" (nhiều trường, không thể ghi nguyên tử).
